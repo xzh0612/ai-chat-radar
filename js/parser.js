@@ -9,6 +9,7 @@
   'use strict';
 
   var PLATFORMS = ['豆包', 'DeepSeek', 'Kimi', 'ChatGPT', 'Gemini', '其他'];
+  var AGENT_PLATFORMS = ['TRAE', 'Claude Code', 'Claude', 'Codex', 'Cursor', 'Gemini'];
   var TOPIC_NAMES = ['学习备考', '搞钱副业', '竞赛项目', '生活日常', '闲聊其他'];
   var WEEKDAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
   var JS_WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -168,16 +169,209 @@
     return rest.replace(/^\*\*(.+?)\*\*\s*[:：]\s*/, '$1: ');
   }
 
+  /* ===========================================================
+   * Agent 日志格式检测 + 解析
+   * 支持 .jsonl / OpenAI & Claude 风格 JSON / Agent Markdown
+   * 统一输出 messages: [{role, content, date, time, weekday}]
+   * =========================================================== */
+
+  // 尝试把一个 timestamp（可能是 ISO / Unix 秒 / Unix 毫秒 / 简单日期字符串）解析成 {date, time}
+  function parseTimestamp(ts) {
+    if (!ts) return { date: null, time: null };
+    var s = String(ts);
+    // 纯数字 → Unix 时间戳
+    if (/^\d+$/.test(s)) {
+      var ms = s.length > 10 ? Number(s) : Number(s) * 1000;
+      var dt = new Date(ms);
+      if (!isNaN(dt.getTime())) {
+        return {
+          date: normalizeDate(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()),
+          time: pad2(dt.getHours()) + ':' + pad2(dt.getMinutes())
+        };
+      }
+    }
+    // ISO 格式 2026-12-19T14:22:03Z / 2026-12-19 14:22:03
+    var iso = s.match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::\d{2})?)?/);
+    if (iso) {
+      var d = normalizeDate(iso[1], iso[2], iso[3]);
+      var t = iso[4] ? pad2(iso[4]) + ':' + iso[5] : null;
+      return { date: d, time: t };
+    }
+    return { date: null, time: null };
+  }
+
+  function extractMessageText(obj) {
+    if (obj == null) return '';
+    // content 可能是字符串，也可能是 [{type:'text', text:'...'}] 数组（Claude 风格）
+    var c = obj.content != null ? obj.content : (obj.message != null ? obj.message : obj.text);
+    if (Array.isArray(c)) {
+      return c.map(function (part) {
+        if (typeof part === 'string') return part;
+        if (part && typeof part === 'object') {
+          if (part.text) return part.text;
+          if (part.content) return extractMessageText(part);
+        }
+        return '';
+      }).join('\n');
+    }
+    if (typeof c !== 'string') c = String(c || '');
+    return c;
+  }
+
+  function guessRole(obj) {
+    if (!obj || typeof obj !== 'object') return null;
+    var r = String(obj.role || obj.author || obj.sender || obj.type || '').toLowerCase();
+    if (!r && obj.name) r = String(obj.name).toLowerCase();
+    if (r) {
+      if (/user|human|me|我|提问/.test(r)) return 'user';
+      if (/assistant|ai|bot|claude|gpt|豆包|deepseek|kimi|chatgpt|gemini|helper/.test(r)) return 'ai';
+    }
+    return null;
+  }
+
+  // 尝试把任意一个 JSON 对象转成 {role, content, date, time, weekday}
+  function coerceMessage(obj) {
+    if (obj == null) return null;
+    var role = guessRole(obj);
+    var content = extractMessageText(obj);
+    if (!role || !content) return null;
+    // timestamp 可能叫 timestamp / ts / createdAt / created_at / date / time
+    var rawTs = obj.timestamp != null ? obj.timestamp
+      : (obj.ts != null ? obj.ts
+        : (obj.createdAt != null ? obj.createdAt
+          : (obj.created_at != null ? obj.created_at
+            : (obj.date != null ? obj.date : (obj.time != null ? obj.time : null)))));
+    var tp = parseTimestamp(rawTs);
+    return {
+      role: role,
+      content: content.trim(),
+      date: tp.date,
+      time: tp.time,
+      weekday: tp.date ? weekdayFromISO(tp.date) : null
+    };
+  }
+
+  /**
+   * 检测 text 是否为 Agent 日志格式，并返回 messages 数组；否则返回 null
+   */
+  function parseAgentFormat(text) {
+    var raw = String(text || '').trim();
+    if (!raw) return null;
+
+    // --- 1. JSONL：逐行 JSON ---
+    if (raw.charAt(0) === '{') {
+      var firstLf = raw.indexOf('\n');
+      var firstLine = (firstLf > 0 ? raw.slice(0, firstLf) : raw).trim();
+      if (firstLine.charAt(0) === '{') {
+        var lines = raw.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        var jsonlMsgs = [];
+        var jsonlOk = false;
+        for (var i = 0; i < Math.min(lines.length, 200); i++) {
+          try {
+            var obj = JSON.parse(lines[i]);
+            var msg = coerceMessage(obj);
+            if (msg) { jsonlMsgs.push(msg); jsonlOk = true; }
+          } catch (e) { /* 忽略坏行 */ }
+        }
+        if (jsonlOk && jsonlMsgs.length >= 2) return jsonlMsgs;
+      }
+    }
+
+    // --- 2. JSON：数组 [{role, content, timestamp}] ---
+    if ((raw.charAt(0) === '[') || (raw.charAt(0) === '{')) {
+      try {
+        var data = JSON.parse(raw);
+        if (Array.isArray(data)) {
+          // 顶层数组
+          var msgs = [];
+          var hasReal = false;
+          data.forEach(function (it) {
+            var msg = coerceMessage(it);
+            if (msg) { msgs.push(msg); hasReal = true; }
+          });
+          if (hasReal && msgs.length >= 2) return msgs;
+        } else if (data && typeof data === 'object') {
+          // 嵌套：{ messages: [...] } / { conversation: [...] }
+          var arr = Array.isArray(data.messages) ? data.messages
+            : (Array.isArray(data.conversation) ? data.conversation
+              : (Array.isArray(data.history) ? data.history
+                : null));
+          if (arr) {
+            var msgs2 = [];
+            arr.forEach(function (it) {
+              var msg = coerceMessage(it);
+              if (msg) msgs2.push(msg);
+            });
+            if (msgs2.length >= 2) return msgs2;
+          }
+        }
+      } catch (e) { /* fallthrough */ }
+    }
+
+    return null;
+  }
+
+  /**
+   * 把 parseAgentFormat 返回的 messages 数组合并成标准轮次
+   * 与 parseSegment 内部的轮次合并逻辑复用
+   */
+  function mergeMessagesToRounds(messages, segDate, segWeekday, platform) {
+    var rounds = [];
+    var lastMeta = { date: segDate || null, time: null, weekday: segWeekday || null };
+
+    for (var j = 0; j < messages.length; j++) {
+      var msg = messages[j];
+      if (!msg.content) continue;
+      if (msg.date) lastMeta.date = msg.date;
+      if (msg.time) lastMeta.time = msg.time;
+      if (msg.weekday) lastMeta.weekday = msg.weekday;
+
+      if (msg.role === 'user') {
+        rounds.push({
+          user: msg.content,
+          ai: '',
+          date: msg.date || lastMeta.date,
+          time: msg.time || lastMeta.time,
+          weekday: msg.weekday || (msg.date ? weekdayFromISO(msg.date) : lastMeta.weekday),
+          platform: platform
+        });
+      } else if (msg.role === 'ai') {
+        var last = rounds[rounds.length - 1];
+        if (last && !last.ai) {
+          last.ai = msg.content;
+        } else {
+          rounds.push({
+            user: '',
+            ai: msg.content,
+            date: msg.date || lastMeta.date,
+            time: msg.time || lastMeta.time,
+            weekday: msg.weekday || (msg.date ? weekdayFromISO(msg.date) : lastMeta.weekday),
+            platform: platform
+          });
+        }
+      }
+    }
+    return rounds;
+  }
+
   /**
    * 将单段文本切分为对话轮次
    * @returns {Array<{user:string, ai:string, date:string|null, time:string|null, weekday:string|null, platform:string}>}
    */
   function parseSegment(segment) {
-    var platform = PLATFORMS.indexOf(segment.platform) >= 0 ? segment.platform : '其他';
+    var platform = PLATFORMS.indexOf(segment.platform) >= 0 ? segment.platform
+      : (AGENT_PLATFORMS.indexOf(segment.platform) >= 0 ? segment.platform : '其他');
     var raw = String(segment.text || '').replace(/\r\n?/g, '\n');
     var segDate = findDateInText(segment.date || '') || (segment.date ? normalizeDate.apply(null, String(segment.date).split('-')) : null);
     var segWeekday = segDate ? weekdayFromISO(segDate) : findWeekdayInText(segment.date || '');
 
+    // —— Agent 日志格式优先检测 ——
+    var agentMsgs = parseAgentFormat(raw);
+    if (agentMsgs && agentMsgs.length >= 2) {
+      return mergeMessagesToRounds(agentMsgs, segDate, segWeekday, platform);
+    }
+
+    // —— 纯文本兜底：原有逻辑 ——
     var lines = raw.split('\n');
     var messages = [];
     var current = null;
@@ -461,6 +655,7 @@
     parseSegment: parseSegment,
     parseSegments: parseSegments,
     parse: parse,
+    parseAgentFormat: parseAgentFormat,
     estimate: estimate,
     detectPlatformFromText: detectPlatformFromText
   };
