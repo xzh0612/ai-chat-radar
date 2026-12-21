@@ -1,0 +1,45 @@
+# 本地扫描导出（隐私对话，严禁提交）
+agent-scan-export.json
+agent-scan-export.*.json
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# 日志
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Node 临时依赖
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# 编辑器 / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+.sublime-workspace
+
+# Python 本地扫描脚本生成物
+__pycache__/
+*.pyc
+*.pyo
+
+# 分享卡导出的 PNG
+*-sharecard-*.png
+ai-radar-weekly-*.png
+
+# 临时测试文件
+tmp/
+/tmp/

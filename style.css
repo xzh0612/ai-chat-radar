@@ -1587,8 +1587,199 @@ body {
 @media (max-width: 600px) {
   .report-toolbar { flex-direction: column; align-items: stretch; }
   .toolbar-right { flex-wrap: wrap; width: 100%; }
-  .toolbar-right .btn { flex: 1; }
+  .toolbar-right .btn { flex: 1; min-width: 0; }
   .section-head { align-items: flex-start; }
   .card-item-foot { flex-direction: column; align-items: stretch; }
   .resume-btn { align-self: flex-start; }
+
+  /* ---- 375px 超窄屏极限兜底 ---- */
+  .import-tabs { display: flex; flex-direction: column; width: 100%; }
+  .tab-btn { width: 100%; justify-content: center; padding: 10px 12px; }
+  .metric-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .metric-value { font-size: 22px; }
+  .headline-card { padding: 22px 20px; }
+  .section-block { padding: 18px 16px; margin-top: 14px; }
+  .hero h2 { font-size: 22px; line-height: 1.35; }
+  .hero p { font-size: 13.5px; }
+  .chart-head h3 { font-size: 14px; }
+  .donut-wrap { flex: none; max-width: 170px; }
+  .legend-item { font-size: 12px; gap: 6px; }
+  .agent-scan-hero { padding: 16px; }
+  .feed-actions .btn { padding: 9px 12px; font-size: 13px; }
+  .disclaimer { font-size: 11.5px; padding: 12px 14px; }
+  .share-card-actions { flex-wrap: wrap; gap: 6px; }
+}
+
+/* ============================================================
+ * V1.1 分享卡弹窗
+ * ============================================================ */
+
+.share-card-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.share-card-modal.open { display: flex; }
+
+.share-card-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: fadeInModal 0.22s ease;
+}
+
+@keyframes fadeInModal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.share-card-dialog {
+  position: relative;
+  width: min(900px, 100%);
+  max-height: 100%;
+  background: #141816;
+  border-radius: 18px;
+  border: 1px solid #22302A;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: slideUpModal 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes slideUpModal {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.share-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.share-card-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #E5E7EB;
+  letter-spacing: 0.02em;
+}
+
+.share-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.share-card-actions button {
+  appearance: none;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #22302A;
+  background: transparent;
+  color: #9CA3AF;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.share-card-actions button:hover { color: #E5E7EB; border-color: #3D5249; }
+
+.share-card-actions button.data-theme-paper-active,
+.share-card-actions button.active {
+  color: #0D1110;
+  background: #F8F7F4;
+  border-color: #F8F7F4;
+}
+
+.share-card-modal[data-theme="ink"] .theme-toggle[data-theme="ink"],
+.share-card-modal[data-theme="paper"] .theme-toggle[data-theme="paper"] {
+  color: #0D1110;
+  background: #F8F7F4;
+  border-color: #F8F7F4;
+  font-weight: 600;
+}
+
+.download-btn {
+  color: #052E16 !important;
+  background: #22C55E !important;
+  border-color: #22C55E !important;
+  font-weight: 700 !important;
+}
+
+.download-btn:hover { background: #2DD468 !important; border-color: #2DD468 !important; }
+
+.close-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  border: 1px solid #22302A !important;
+  font-size: 18px;
+  line-height: 1;
+  color: #9CA3AF !important;
+  background: transparent !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.close-btn:hover { color: #F87171 !important; border-color: rgba(248, 113, 113, 0.35) !important; }
+
+.share-card-preview-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0 8px;
+  overflow: auto;
+}
+
+/* 关键约束：3:4 锁定比例 + transform scale 等比缩放（永不拉伸） */
+.share-card-canvas-box {
+  position: relative;
+  width: min(420px, calc(100vw - 80px));
+  aspect-ratio: 3 / 4;
+  background: #0F1110;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+}
+
+.share-card-canvas-box canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: auto;
+}
+
+.share-card-modal[data-theme="ink"] .share-card-canvas-box { background: #0F1110; }
+.share-card-modal[data-theme="paper"] .share-card-canvas-box { background: #E8E5DE; }
+
+.share-card-tip {
+  margin: 0;
+  font-size: 11.5px;
+  color: #6B7A73;
+  text-align: center;
+}
+
+/* 移动端：弹窗更紧凑 */
+@media (max-width: 480px) {
+  .share-card-modal { padding: 12px; }
+  .share-card-dialog { padding: 14px; gap: 10px; border-radius: 14px; }
+  .share-card-canvas-box { width: min(320px, calc(100vw - 48px)); }
+  .share-card-actions button { font-size: 11.5px; padding: 6px 10px; }
+  .share-card-header h3 { font-size: 14px; }
 }

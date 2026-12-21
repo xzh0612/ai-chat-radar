@@ -934,10 +934,21 @@
    * 初始化 & 事件绑定
    * ========================= */
 
+  function handleShareCard() {
+    if (!state.report) { showToast('还没有扫描报告，先跑一次雷达扫描吧'); return; }
+    if (!window.RadarShareCard) { showToast('分享卡模块未加载'); return; }
+    window.RadarShareCard.open(state.report);
+  }
+
   function bindEvents() {
     bindPlatformChips();
     bindDropzone();
     bindLlmConfig();
+
+    // radar:toast 自定义事件（由 sharecard.js 派发）
+    document.addEventListener('radar:toast', function (ev) {
+      if (ev && ev.detail && ev.detail.msg) showToast(ev.detail.msg, ev.detail.type);
+    });
 
     // Tab 切换
     var tabAgent = $('tabAgent');
@@ -985,6 +996,8 @@
     if (ret) ret.addEventListener('click', handleReturnImport);
     var mdBtn = $('copyMarkdownBtn');
     if (mdBtn) mdBtn.addEventListener('click', handleCopyMarkdown);
+    var scBtn = $('shareCardBtn');
+    if (scBtn) scBtn.addEventListener('click', handleShareCard);
     var addTodoBtn = $('addTodoBtn');
     if (addTodoBtn) addTodoBtn.addEventListener('click', handleTodoAdd);
     var ti = $('newTodoInput');
