@@ -13,102 +13,117 @@
   <header class="topbar">
     <div class="brand">
       <span class="brand-logo" aria-hidden="true">
-        <svg viewBox="0 0 40 40" width="36" height="36" fill="none">
-          <circle cx="20" cy="20" r="17" stroke="#22C55E" stroke-opacity="0.35" stroke-width="1.2"/>
-          <circle cx="20" cy="20" r="11" stroke="#22C55E" stroke-opacity="0.28" stroke-width="1"/>
-          <circle cx="20" cy="20" r="5" stroke="#22C55E" stroke-opacity="0.22" stroke-width="1"/>
-          <line x1="20" y1="20" x2="20" y2="3" stroke="#22C55E" stroke-width="1.6" stroke-linecap="round"/>
-          <line x1="20" y1="20" x2="34.5" y2="26" stroke="#22C55E" stroke-opacity="0.55" stroke-width="1.2" stroke-linecap="round"/>
-          <circle cx="20" cy="20" r="2.2" fill="#22C55E"/>
-          <circle cx="29.5" cy="12" r="1.6" fill="#22C55E" fill-opacity="0.8"/>
+        <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+          <circle cx="16" cy="16" r="12.5" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.2"/>
+          <circle cx="16" cy="16" r="6.5" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
+          <line x1="16" y1="16" x2="25" y2="7" stroke="#22C55E" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="16" cy="16" r="1.8" fill="#22C55E"/>
         </svg>
       </span>
       <div class="brand-text">
         <h1>AI 对话雷达</h1>
-        <span>一周复盘 · 把聊过的变成做完的</span>
+        <span class="brand-meta">WEEKLY REVIEW · V1.1</span>
       </div>
     </div>
     <div class="privacy-badge" title="所有对话仅在你的浏览器内解析，不经过任何服务器">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
-        <path d="M12 3l7 3v5c0 4.4-2.9 8.3-7 9.5C7.9 19.3 5 15.4 5 11V6l7-3z" stroke="#22C55E" stroke-width="1.6" stroke-linejoin="round"/>
-        <path d="M9 11.8l2.1 2.1L15.2 9.8" stroke="#22C55E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <span class="privacy-dot"></span>
-      <span>100% 浏览器本地处理，不上传数据</span>
+      <span class="privacy-indicator" aria-hidden="true"></span>
+      <span>100% 本地处理 · 不上传数据</span>
     </div>
   </header>
 
   <main class="container">
 
-    <!-- ============ 导入页（暗色雷达风） ============ -->
+    <!-- ============ 导入页（精密仪器暗色封面） ============ -->
     <section id="importView" class="import-view">
 
       <div class="hero">
-        <div class="hero-eyebrow">
-          <span class="eyebrow-dot"></span>
-          V1.0 · 极速本地规则引擎 · 断网可用
+        <div class="hero-main">
+          <h2>把一周零散的 AI 对话，<br class="hero-br">冲印成可行动的周刊。</h2>
+          <p class="hero-lead">直扫本机 Agent 会话，或导入网页对话导出包。定位未闭环事项、保留原文证据、一键复制续聊指令。</p>
         </div>
-        <h2>把这一周零散的 AI 对话，<br class="hero-br">变成一份<span class="hero-em">能行动的周复盘</span>。</h2>
-        <p>本地扫 TRAE / Claude Code / Codex / Cursor 等 Agent 的聊天记录，或者粘贴豆包 / DeepSeek / Kimi / ChatGPT 的对话。雷达本地扫描，看清这周聊了什么、哪些没做完、知识盲区在哪。</p>
+        <aside class="hero-index" aria-label="核心能力索引">
+          <div class="hero-index-row">
+            <span class="idx-num">01</span>
+            <span class="idx-txt">只读扫描本机 6+ 款 Agent</span>
+          </div>
+          <div class="hero-index-row">
+            <span class="idx-num">02</span>
+            <span class="idx-txt">打捞未完成事项与高频盲区</span>
+          </div>
+          <div class="hero-index-row">
+            <span class="idx-num">03</span>
+            <span class="idx-txt">导出 Markdown 与杂志分享卡</span>
+          </div>
+        </aside>
       </div>
 
-      <!-- Tab 切换 -->
+      <!-- 上次报告恢复条（有缓存时显示，避免刷新直接跳走） -->
+      <div id="lastReportBar" class="last-report-bar" hidden>
+        <div class="last-report-info">
+          <span class="last-report-tag">SAVED</span>
+          <span id="lastReportSummary">上次复盘报告已就绪</span>
+        </div>
+        <div class="last-report-actions">
+          <button id="openLastReportBtn" class="text-action-btn" type="button">打开上次报告 →</button>
+        </div>
+      </div>
+
+      <!-- 扁平下划线 Tab 切换 -->
       <div class="import-tabs" role="tablist" aria-label="导入方式选择">
         <button type="button" role="tab" id="tabAgent" class="tab-btn active" aria-controls="panelAgent" aria-selected="true">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
-            <path d="M3 7h18M3 12h18M3 17h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          一键扫描本地 Agent 目录
+          本机 Agent 扫描
         </button>
         <button type="button" role="tab" id="tabWeb" class="tab-btn" aria-controls="panelWeb" aria-selected="false">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true">
-            <rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.5"/>
-            <path d="M4 10h16" stroke="currentColor" stroke-width="1.5"/>
-          </svg>
-          手动粘贴 / 拖拽网页 AI 对话
+          网页粘贴与导出包
         </button>
       </div>
 
       <!-- Agent 目录扫描面板 -->
-      <div id="panelAgent" class="panel feed-panel tab-panel">
+      <div id="panelAgent" class="panel feed-panel tab-panel active">
         <div class="panel-head">
           <div>
-            <h2 class="panel-title">AI Agent 目录扫描</h2>
-            <p class="panel-sub">选择本机存放 AI Agent 日志的文件夹（最近 7 天修改的 .jsonl / .json / .md / .txt 会被自动识别）</p>
+            <h2 class="panel-title">本机 AI Agent 只读扫描</h2>
+            <p class="panel-sub">自动识别近 7 天会话记录（.jsonl / .json / .md / SQLite 只读库），不修改原文件</p>
           </div>
+        </div>
+
+        <div id="agentFilterRow" class="agent-filter-row" hidden>
+          <div class="agent-filter-head">
+            <span class="agent-filter-label">已安装并检测到记录的 Agent（默认全选，未勾选不读取内容）</span>
+            <span id="agentFilterMeta" class="agent-filter-meta"></span>
+          </div>
+          <div id="agentFilterChips" class="agent-filter-chips" role="group" aria-label="选择要扫描的 Agent 软件"></div>
+          <div id="privateAppsNote" class="private-apps-note" hidden></div>
         </div>
 
         <div class="agent-scan-hero">
           <div class="agent-scan-btn-wrap">
             <button id="pickDirBtn" class="btn btn-scan" type="button">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
-                <path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-                <path d="M12 12v5m0-5l-2 2m2-2l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M12 12l4.8-4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
               </svg>
-              一键扫描本地 Agent 目录
+              <span id="pickDirBtnLabel">一键扫描本地 Agent 目录</span>
             </button>
-            <!-- webkitdirectory 降级：隐藏，不支持 showDirectoryPicker 的浏览器会用它 -->
+            <div class="agent-secondary-actions">
+              <button id="pickManualDirBtn" class="btn btn-ghost btn-small" type="button" hidden>手动选其他目录</button>
+              <button id="copyScanCmdBtn" class="btn btn-ghost btn-small" type="button" hidden>复制免选命令</button>
+            </div>
             <input id="dirInputFallback" type="file" webkitdirectory directory multiple hidden>
           </div>
           <div class="agent-scan-desc">
-            <p>支持目录：<code>~/.trae</code> / <code>~/.claude</code> / <code>~/.codex</code> / <code>~/Library/Application Support/Cursor</code> 等</p>
-            <p>自动跳过：<code>node_modules</code> / <code>.git</code> / <code>>5MB 大文件</code> / 隐藏缓存目录</p>
+            <p id="scannerModeHint" class="scanner-mode-hint">浏览器沙箱禁止静态网页直接读盘。双击 <code>一键扫描.command</code>（Windows 用 <code>一键扫描.bat</code>）或运行 <code>python3 scan_agents.py</code>，即可免选目录扫描。</p>
+            <p class="scan-paths-line">支持：<code>WorkBuddy</code> / <code>Antigravity</code> / <code>TRAE CN</code> / <code>Codex</code> / <code>Claude Code</code> / <code>Gemini</code> / <code>Ollama</code> / <code>Marvis</code></p>
           </div>
         </div>
 
-        <div id="agentScanStatus" class="agent-scan-status" hidden>
-          <!-- 扫描结果卡片 -->
-        </div>
+        <div id="agentScanStatus" class="agent-scan-status" hidden></div>
 
         <div class="feed-actions">
-          <button id="loadSampleBtn" class="btn btn-ghost" type="button">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
-              <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-            </svg>
-            载入大学生一周示例
-          </button>
+          <button id="loadSampleBtn" class="btn btn-ghost" type="button">载入 7 天示例数据</button>
           <div class="spacer"></div>
-          <button id="scanBtnAgent" class="btn btn-scan" type="button" disabled>开始雷达扫描</button>
+          <button id="scanBtnAgent" class="btn btn-scan-secondary" type="button" disabled>分析已选记录 →</button>
         </div>
       </div>
 
@@ -117,48 +132,58 @@
         <div class="panel-head">
           <div>
             <h2 class="panel-title">对话投喂篮</h2>
-            <p class="panel-sub">支持多段追加，每段可选择来源平台标签</p>
+            <p class="panel-sub">支持多段粘贴与官方导出包拖入，每段可标注来源平台</p>
           </div>
           <div class="feed-stats" id="feedStats" aria-live="polite">
             已录入 <b>0</b> 段 · 约 <b>0</b> 轮
           </div>
         </div>
 
+        <div class="cloud-helper-bar">
+          <div class="cloud-helper-text">
+            <strong>云端 AI 快捷采集（豆包 / Gemini / Kimi / Muse）</strong>
+            <span>没有本地文件时，复制 Prompt 让 AI 总结本周记录，或用免插件书签提取当前网页对话。</span>
+          </div>
+          <div class="cloud-helper-actions">
+            <button id="copyCloudPromptBtn" class="btn btn-ghost btn-small" type="button">复制云端采集 Prompt</button>
+            <button id="copyBookmarkletBtn" class="btn btn-ghost btn-small" type="button">复制网页提取书签</button>
+          </div>
+        </div>
+
         <div class="composer">
           <div class="platform-row">
-            <span class="field-label">来源平台</span>
+            <span class="field-label">来源</span>
             <div class="platform-chips" id="platformChips" role="group" aria-label="选择来源平台"></div>
           </div>
 
           <textarea id="chatInput" class="chat-input" rows="6" spellcheck="false"
-            placeholder="把和 AI 的对话粘贴到这里，例如：
+            placeholder="粘贴对话记录，例如：
 2026-12-14 09:12 我: 这道高数极限题怎么算？
 2026-12-14 09:13 豆包: 先做泰勒展开……
 
-支持 User:/AI:、我:/豆包:、时间戳等常见格式；无标记纯文本会按空行自动切分。"></textarea>
+支持 User:/AI:、我:/豆包:、时间戳；无标记纯文本按空行自动切分。"></textarea>
 
           <div class="composer-actions">
-            <span class="input-hint">快捷键 Ctrl / ⌘ + Enter 快速加入本周记录</span>
+            <span class="input-hint"><kbd>⌘</kbd> / <kbd>Ctrl</kbd> + <kbd>Enter</kbd> 加入记录</span>
             <button id="addBtn" class="btn btn-primary" type="button" disabled>加入本周记录</button>
           </div>
         </div>
 
         <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="拖拽或点击上传对话文件">
           <input type="file" id="fileInput" accept=".txt,.md,.json,.jsonl,text/plain,application/json" multiple hidden>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
-            <path d="M12 16V5m0 0l-4 4m4-4l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M4 15v2.5A1.5 1.5 0 005.5 19h13a1.5 1.5 0 001.5-1.5V15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+            <path d="M12 16V5m0 0l-4 4m4-4l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 15v2.5A1.5 1.5 0 005.5 19h13a1.5 1.5 0 001.5-1.5V15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
           </svg>
           <div class="dropzone-text">
-            <strong>拖拽 .txt / .md / .json / .jsonl 文件到这里</strong>
-            <span>或点击选择文件 · 浏览器原生 FileReader 本地读取</span>
+            <strong>拖入 .txt / .md / .json / .jsonl 文件，或点击选择</strong>
+            <span>兼容 ChatGPT / Claude 官方导出 JSON 与浏览器扩展导出包</span>
           </div>
         </div>
 
         <div class="basket">
           <div class="basket-empty" id="basketEmpty">
-            <span class="basket-empty-icon" aria-hidden="true">◎</span>
-            投喂篮还是空的，先粘贴一段对话，或点下方「载入大学生一周示例」
+            投喂篮为空 — 先粘贴一段对话，或载入下方 7 天示例数据
           </div>
           <ul class="segment-list" id="segmentList"></ul>
         </div>
@@ -166,12 +191,8 @@
         <!-- BYOK 折叠配置区 -->
         <details class="llm-config" id="llmConfigDetails">
           <summary class="llm-config-summary">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.6"/>
-              <path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-            </svg>
-            可选：接入自己的 LLM（BYOK 深度扫描）
-            <span class="llm-config-hint">默认极速本地规则引擎已够用 · 填入后开启 · 配置仅存 localStorage</span>
+            <span>可选：BYOK 深度语义分析（OpenAI 兼容接口）</span>
+            <span class="llm-config-hint">仅存 localStorage · 失败自动回退本地规则</span>
           </summary>
           <div class="llm-config-body">
             <div class="llm-field">
@@ -184,35 +205,22 @@
             </div>
             <div class="llm-field">
               <label for="llmModel">Model</label>
-              <input id="llmModel" type="text" placeholder="deepseek-chat / gpt-4o-mini / qwen-plus">
+              <input id="llmModel" type="text" placeholder="deepseek-chat / gpt-4o-mini">
             </div>
             <div class="llm-enable">
               <label>
                 <input type="checkbox" id="llmEnabled"> 本次扫描启用 AI 深度分析（失败自动回退本地引擎）
               </label>
-              <p class="llm-notice">配置仅存储在本地浏览器的 localStorage，不会上传到任何服务器。前端直连 OpenAI 兼容接口。</p>
+              <p class="llm-notice">凭证仅存储在本地浏览器 localStorage，前端直连指定接口，不经过任何第三方服务器。</p>
             </div>
           </div>
         </details>
 
         <div class="feed-actions">
-          <button id="loadSampleBtn2" class="btn btn-ghost" type="button">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
-              <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-            </svg>
-            载入大学生一周示例
-          </button>
+          <button id="loadSampleBtn2" class="btn btn-ghost" type="button">载入 7 天示例数据</button>
           <button id="clearBtn" class="btn btn-ghost" type="button">清空</button>
           <div class="spacer"></div>
-          <button id="scanBtn" class="btn btn-scan" type="button">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.6"/>
-              <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.4" stroke-opacity="0.45"/>
-              <path d="M12 12l6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-              <circle cx="12" cy="12" r="1.7" fill="currentColor"/>
-            </svg>
-            开始雷达扫描
-          </button>
+          <button id="scanBtn" class="btn btn-scan" type="button">生成周复盘 →</button>
         </div>
       </div>
 
@@ -221,28 +229,23 @@
     <!-- ============ 扫描过渡层 ============ -->
     <section id="scanningView" class="scanning-view" hidden>
       <div class="radar-scan">
-        <svg viewBox="0 0 400 400" width="280" height="280" aria-hidden="true">
-          <!-- 脉冲环 -->
+        <svg viewBox="0 0 400 400" width="240" height="240" aria-hidden="true">
           <g class="scan-pulses">
-            <circle cx="200" cy="200" r="160" fill="none" stroke="#22C55E" stroke-opacity="0.12" stroke-width="1.5"/>
-            <circle cx="200" cy="200" r="120" fill="none" stroke="#22C55E" stroke-opacity="0.18" stroke-width="1.5"/>
-            <circle cx="200" cy="200" r="80"  fill="none" stroke="#22C55E" stroke-opacity="0.25" stroke-width="1.5"/>
-            <circle cx="200" cy="200" r="40"  fill="none" stroke="#22C55E" stroke-opacity="0.35" stroke-width="1.5"/>
+            <circle cx="200" cy="200" r="160" fill="none" stroke="#22C55E" stroke-opacity="0.14" stroke-width="1"/>
+            <circle cx="200" cy="200" r="115" fill="none" stroke="#22C55E" stroke-opacity="0.2" stroke-width="1"/>
+            <circle cx="200" cy="200" r="70"  fill="none" stroke="#22C55E" stroke-opacity="0.28" stroke-width="1"/>
           </g>
-          <!-- 十字线 -->
-          <line x1="200" y1="40"  x2="200" y2="360" stroke="#22C55E" stroke-opacity="0.08" stroke-width="1"/>
-          <line x1="40"  y1="200" x2="360" y2="200" stroke="#22C55E" stroke-opacity="0.08" stroke-width="1"/>
-          <!-- 扫频扇形 + 扫描线 -->
+          <line x1="200" y1="36"  x2="200" y2="364" stroke="#22C55E" stroke-opacity="0.1" stroke-width="1"/>
+          <line x1="36"  y1="200" x2="364" y2="200" stroke="#22C55E" stroke-opacity="0.1" stroke-width="1"/>
           <g class="scan-sweep">
-            <path d="M200,200 L200,45 A155,155 0 0 1 255,72 Z" fill="url(#sweepGrad)"/>
-            <line x1="200" y1="200" x2="200" y2="45" stroke="#22C55E" stroke-width="2" stroke-linecap="round"/>
+            <path d="M200,200 L200,42 A158,158 0 0 1 258,70 Z" fill="url(#sweepGrad)"/>
+            <line x1="200" y1="200" x2="200" y2="42" stroke="#22C55E" stroke-width="1.6" stroke-linecap="round"/>
           </g>
-          <!-- 脉冲中心 -->
           <circle cx="200" cy="200" r="3" fill="#22C55E"/>
           <circle cx="200" cy="200" r="3" fill="#22C55E" class="scan-center-ring"/>
           <defs>
-            <linearGradient id="sweepGrad" x1="200" y1="200" x2="200" y2="45" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#22C55E" stop-opacity="0.55"/>
+            <linearGradient id="sweepGrad" x1="200" y1="200" x2="200" y2="42" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#22C55E" stop-opacity="0.45"/>
               <stop offset="100%" stop-color="#22C55E" stop-opacity="0"/>
             </linearGradient>
           </defs>
@@ -253,117 +256,101 @@
           <span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
         </div>
         <p class="scan-stage" id="scanStage">正在切片对话轮次…</p>
-        <p class="scan-sub">扫描全程在你的浏览器本地完成，不上传任何数据</p>
+        <p class="scan-sub">全程在本地浏览器完成，不上传任何数据</p>
       </div>
     </section>
 
-    <!-- ============ 周刊报告页（浅色纸感风） ============ -->
+    <!-- ============ 周刊报告页（纸感暖白 Broadsheet） ============ -->
     <section id="reportView" class="report-view" hidden>
 
-      <!-- 顶部工具栏 -->
+      <!-- 期刊工具栏 -->
       <div class="report-toolbar">
         <div class="toolbar-left">
-          <span class="engine-badge" id="engineBadge">⚡ 极速本地规则引擎</span>
+          <span class="engine-badge" id="engineBadge">本地规则引擎</span>
+          <span class="toolbar-sep" aria-hidden="true">·</span>
           <span class="date-range" id="reportDateRange"></span>
         </div>
         <div class="toolbar-right">
-          <button id="returnImportBtn" class="btn btn-ghost" type="button">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
-              <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            返回重新扫描
-          </button>
-          <button id="copyMarkdownBtn" class="btn btn-ghost" type="button">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
-              <rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M7 16V8m0 4l2.5-3L12 12m0 4V8m0 4l2.5 3L17 12m0 4V8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            复制 Markdown 周报
-          </button>
-          <button id="shareCardBtn" class="btn btn-ghost" type="button" title="生成分享卡">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
-              <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/>
-              <path d="M3 9h18M8 14h8M8 16h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            </svg>
-            生成分享卡
-          </button>
+          <button id="returnImportBtn" class="btn btn-ghost btn-small" type="button">← 返回重扫</button>
+          <button id="copyMarkdownBtn" class="btn btn-ghost btn-small" type="button">复制 Markdown</button>
+          <button id="shareCardBtn" class="btn btn-primary btn-small" type="button">生成分享卡</button>
         </div>
       </div>
 
-      <!-- 主题定调卡片 -->
+      <!-- 杂志主标题区（无外框，底部粗墨线收口） -->
       <article class="headline-card">
-        <div class="headline-eyebrow">📡 本周雷达</div>
+        <div class="headline-kicker">WEEKLY ISSUE · 一周复盘</div>
         <h2 id="reportHeadline" class="headline-title"></h2>
       </article>
 
-      <!-- 关键数字卡 -->
+      <!-- 通栏 4 列关键数字带（细竖线分隔，无盒子套娃） -->
       <div class="metric-grid" id="reportMetrics"></div>
 
-      <!-- SVG 双图 -->
+      <!-- 双图并列 -->
       <div class="chart-grid">
-        <article class="panel chart-card">
+        <article class="chart-card">
           <div class="chart-head">
-            <h3>5 大话题分布</h3>
-            <span class="chart-sub">按对话轮次归类</span>
+            <h3>话题分布</h3>
+            <span class="chart-sub">按有效轮次归类</span>
           </div>
           <div id="topicsChart" class="chart-body"></div>
         </article>
-        <article class="panel chart-card">
+        <article class="chart-card">
           <div class="chart-head">
-            <h3>周一至周日 7 天活跃</h3>
-            <span class="chart-sub">高亮本周最高峰</span>
+            <h3>七日活跃曲线</h3>
+            <span class="chart-sub">标注本周最高峰</span>
           </div>
           <div id="dailyChart" class="chart-body"></div>
         </article>
       </div>
 
-      <!-- 本周成果 -->
-      <article class="panel section-block">
+      <!-- 01 本周成果 -->
+      <article class="section-block">
         <div class="section-head">
-          <span class="section-emoji">✅</span>
-          <h3 class="section-title">本周搞定了 <b id="achCount">0</b> 件事</h3>
-          <span class="section-sub">这些是你这周闭环的产出</span>
+          <span class="section-num">01</span>
+          <h3 class="section-title">本周已完成 <b id="achCount">0</b> 项</h3>
+          <span class="section-sub">已确认闭环的产出</span>
         </div>
         <ul id="achList" class="card-list ach-list"></ul>
       </article>
 
-      <!-- 标红未完成打捞 -->
-      <article class="panel section-block section-danger">
+      <!-- 02 未闭环打捞 -->
+      <article class="section-block section-danger">
         <div class="section-head">
-          <span class="section-emoji">⚠️</span>
-          <h3 class="section-title">标红：<b id="unaCount">0</b> 件未闭环事项</h3>
-          <span class="section-sub">之前提到但没往下推进，续聊 Prompt 已经帮你写好</span>
+          <span class="section-num is-danger">02</span>
+          <h3 class="section-title">待收尾 <b id="unaCount">0</b> 项未闭环</h3>
+          <span class="section-sub">附原文锚点与一键续聊指令</span>
         </div>
         <ul id="unaList" class="card-list una-list"></ul>
       </article>
 
-      <!-- 高频盲区 -->
-      <article class="panel section-block">
+      <!-- 03 高频盲区 -->
+      <article class="section-block">
         <div class="section-head">
-          <span class="section-emoji">🔍</span>
+          <span class="section-num">03</span>
           <h3 class="section-title">高频盲区 <b id="blindCount">0</b> 处</h3>
-          <span class="section-sub">这些问题你这周反复问，建议下周围绕它们专项突破</span>
+          <span class="section-sub">重复追问或多次卡壳的主题</span>
         </div>
         <ul id="blindList" class="card-list blind-list"></ul>
       </article>
 
-      <!-- 下周行动待办 -->
-      <article class="panel section-block">
+      <!-- 04 下周行动待办 -->
+      <article class="section-block">
         <div class="section-head">
-          <span class="section-emoji">📋</span>
-          <h3 class="section-title">下周行动待办</h3>
-          <span class="section-sub">自动从未完成和盲区生成 · 可手动勾选 / 新增</span>
+          <span class="section-num">04</span>
+          <h3 class="section-title">下周行动清单</h3>
+          <span class="section-sub">可勾选划掉，状态本地自动保存</span>
         </div>
         <ul id="todoList" class="todo-list"></ul>
         <div class="todo-add-row">
-          <input id="newTodoInput" class="todo-input" type="text" placeholder="手动新增一条下周待办…" />
+          <input id="newTodoInput" class="todo-input" type="text" placeholder="新增一条自定义待办…" />
           <button id="addTodoBtn" class="btn btn-primary btn-small" type="button">添加</button>
         </div>
       </article>
 
       <!-- 合规声明 -->
       <div class="disclaimer">
-        <p>📄 本报告在浏览器本地生成，分析结论由本地规则引擎自动归纳 / 可选 LLM 深度分析得出，仅供参考，不构成决策建议。对话数据始终在你本地浏览器内存或 localStorage 中处理，不会上传到任何服务器。</p>
+        <p>本报告在浏览器本地生成，分析结论由本地规则引擎或自备 API 归纳，仅供参考。对话数据始终仅存于本地内存或 localStorage，不上传任何服务器。</p>
       </div>
     </section>
 

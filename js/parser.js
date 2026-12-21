@@ -38,7 +38,11 @@
       ['原型', 3], ['开发', 2], ['部署', 3], ['python', 2], ['pandas', 2], ['matplotlib', 2], ['csv', 2],
       ['groupby', 2], ['dataframe', 2], ['列名', 1], ['乱码', 3], ['编码', 2], ['savefig', 3], ['画布', 2],
       ['算法', 2], ['github', 2], ['readme', 3], ['演示视频', 2], ['实验代码', 3], ['接口', 1],
-      ['前端', 1], ['后端', 1], ['程序', 2], ['脚本', 1], ['项目经历', 2]
+      ['前端', 2], ['后端', 2], ['程序', 2], ['脚本', 2], ['项目经历', 2],
+      ['html', 2], ['css', 2], ['javascript', 2], ['node', 2], ['json', 2], ['jsonl', 2],
+      ['git', 2], ['commit', 2], ['fix', 2], ['build', 2], ['test', 2], ['playwright', 3],
+      ['agent', 2], ['trae', 2], ['codex', 2], ['claude', 2], ['扫描', 2], ['解析', 2],
+      ['api', 2], ['localhost', 2], ['server', 2], ['canvas', 2], ['svg', 2], ['重构', 3], ['修复', 3]
     ],
     '生活日常': [
       ['天气', 4], ['食堂', 4], ['吃什么', 3], ['奶茶', 4], ['热量', 3], ['外卖', 3], ['周末', 1],
@@ -116,25 +120,42 @@
       return { date: date, time: time, weekday: date ? weekdayFromISO(date) : null, rest: rest };
     }
 
-    // 短日期：12-14 / 12月14日（默认当年）
-    var shortDateRe = /^[\[【(（]?\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})(?:\s*日)?(?:[T\s]+(\d{1,2}):(\d{2}))?\s*[\]】)）]?\s*(?:[-–—|·]\s*)?/;
+    // 短日期：12-14 / 12/14 / 12月14日（避免误伤 1/2、10.5 元等分数或小数）
+    var shortDateRe = /^([\[【(（]?)\s*(\d{1,2})\s*([-/.月])\s*(\d{1,2})(\s*日)?(?:[T\s]+(\d{1,2}):(\d{2}))?\s*([\]】)）]?)\s*([-–—|·]\s*)?/;
     m = rest.match(shortDateRe);
     if (m) {
-      var year = new Date().getFullYear();
-      date = normalizeDate(year, m[1], m[2]);
-      if (m[3]) time = pad2(m[3]) + ':' + m[4];
-      rest = rest.slice(m[0].length);
-      return { date: date, time: time, weekday: date ? weekdayFromISO(date) : null, rest: rest };
+      var hasBracket = !!(m[1] && m[8]);
+      var hasCN = m[3] === '月' || !!m[5];
+      var hasTime = !!m[6];
+      var hasSep = !!m[9];
+      var afterShort = rest.slice(m[0].length);
+      var followedBySpeaker = USER_SPEAKER_RE.test(afterShort) || AI_SPEAKER_RE.test(afterShort);
+      if (hasBracket || hasCN || hasTime || hasSep || followedBySpeaker) {
+        var year = new Date().getFullYear();
+        date = normalizeDate(year, m[2], m[4]);
+        if (date) {
+          if (m[6]) time = pad2(m[6]) + ':' + m[7];
+          rest = afterShort;
+          return { date: date, time: time, weekday: weekdayFromISO(date), rest: rest };
+        }
+      }
     }
 
-    // 星期前缀：周三 20:15 / [星期四] / 周日
-    var wdRe = /^[\[【(（]?\s*(周[一二三四五六日天]|星期[一二三四五六日天])\s*(?:(\d{1,2}):(\d{2}))?\s*[\]】)）]?\s*(?:[-–—|·]\s*)?/;
+    // 星期前缀：仅在带括号、带时间、带分隔符或紧跟说话人标记时匹配，避免剥离正文里的"周三要交的..."
+    var wdRe = /^([\[【(（]?)\s*(周[一二三四五六日天]|星期[一二三四五六日天])\s*(?:(\d{1,2}):(\d{2}))?\s*([\]】)）]?)\s*([-–—|·]\s*)?/;
     m = rest.match(wdRe);
     if (m) {
-      weekday = normalizeWeekday(m[1]);
-      if (m[2]) time = pad2(m[2]) + ':' + m[3];
-      rest = rest.slice(m[0].length);
-      return { date: null, time: time, weekday: weekday, rest: rest };
+      var wdBracket = !!(m[1] && m[5]);
+      var wdTime = !!m[3];
+      var wdSep = !!m[6];
+      var afterWd = rest.slice(m[0].length);
+      var wdSpeaker = USER_SPEAKER_RE.test(afterWd) || AI_SPEAKER_RE.test(afterWd);
+      if (wdBracket || wdTime || wdSep || wdSpeaker) {
+        weekday = normalizeWeekday(m[2]);
+        if (m[3]) time = pad2(m[3]) + ':' + m[4];
+        rest = afterWd;
+        return { date: null, time: time, weekday: weekday, rest: rest };
+      }
     }
 
     // 纯时间前缀：[09:12] 或 09:12（仅当后面紧跟说话人标记时才视为时间戳）
@@ -200,32 +221,74 @@
     return { date: null, time: null };
   }
 
-  function extractMessageText(obj) {
-    if (obj == null) return '';
-    // content 可能是字符串，也可能是 [{type:'text', text:'...'}] 数组（Claude 风格）
-    var c = obj.content != null ? obj.content : (obj.message != null ? obj.message : obj.text);
-    if (Array.isArray(c)) {
-      return c.map(function (part) {
+  // 清理 Agent 注入的系统上下文包裹标签（避免把环境 XML 当作用户聊天）
+  function stripSystemBlocks(text) {
+    var s = String(text || '');
+    s = s.replace(/<(environment_context|permissions instructions|app_context|collaboration_mode|INSTRUCTIONS|ADDITIONAL_METADATA|SYSTEM_MESSAGE)>[\s\S]*?<\/\1>/gi, '');
+    s = s.replace(/<\/?USER_REQUEST>/gi, '');
+    s = s.replace(/^\s*#\s*AGENTS\.md instructions[\s\S]*?(<\/INSTRUCTIONS>|$)/i, '');
+    return s.trim();
+  }
+
+  function unwrapContentValue(val) {
+    if (val == null) return '';
+    if (typeof val === 'string') return val;
+    if (Array.isArray(val)) {
+      return val.map(function (part) {
         if (typeof part === 'string') return part;
         if (part && typeof part === 'object') {
-          if (part.text) return part.text;
-          if (part.content) return extractMessageText(part);
+          if (part.type === 'tool_use' || part.type === 'tool_result' || part.type === 'reasoning') return '';
+          if (part.text != null) return String(part.text);
+          if (part.content != null) return unwrapContentValue(part.content);
         }
         return '';
-      }).join('\n');
+      }).filter(Boolean).join('\n');
     }
-    if (typeof c !== 'string') c = String(c || '');
-    return c;
+    if (typeof val === 'object') {
+      if (val.content != null) return unwrapContentValue(val.content);
+      if (val.text != null) return unwrapContentValue(val.text);
+      if (val.message != null && val.message !== val) return unwrapContentValue(val.message);
+      return '';
+    }
+    return String(val);
+  }
+
+  function extractMessageText(obj) {
+    if (obj == null) return '';
+    // Codex response_item：仅保留 payload.type === 'message'，忽略 reasoning / custom_tool_call
+    if (obj.type === 'response_item' && obj.payload && obj.payload.type && obj.payload.type !== 'message') {
+      return '';
+    }
+    if (obj.payload && typeof obj.payload === 'object' && obj.payload.content != null) {
+      return stripSystemBlocks(unwrapContentValue(obj.payload.content));
+    }
+    if (obj.message && typeof obj.message === 'object') {
+      return stripSystemBlocks(unwrapContentValue(obj.message));
+    }
+    var c = obj.content != null ? obj.content : (obj.message != null ? obj.message : obj.text);
+    return stripSystemBlocks(unwrapContentValue(c));
   }
 
   function guessRole(obj) {
     if (!obj || typeof obj !== 'object') return null;
-    var r = String(obj.role || obj.author || obj.sender || obj.type || '').toLowerCase();
-    if (!r && obj.name) r = String(obj.name).toLowerCase();
-    if (r) {
-      if (/user|human|me|我|提问/.test(r)) return 'user';
-      if (/assistant|ai|bot|claude|gpt|豆包|deepseek|kimi|chatgpt|gemini|helper/.test(r)) return 'ai';
+    var topType = String(obj.type || '').toLowerCase();
+    if (/^(session_meta|session-meta|token_usage_record|turn_context|world_state|event_msg|file-history-snapshot|ai-title|reasoning|function_call|function_call_result|acp-terminal-state|context-usage)$/.test(topType)) {
+      return null;
     }
+    if (topType === 'response_item' && obj.payload && obj.payload.type && obj.payload.type !== 'message') {
+      return null;
+    }
+    // Codex response_item / Claude Code nested message 对象
+    var target = (obj.payload && typeof obj.payload === 'object' && obj.payload.role)
+      ? obj.payload
+      : ((obj.message && typeof obj.message === 'object' && obj.message.role) ? obj.message : obj);
+    var r = String(target.role || obj.role || target.author || obj.author || target.sender || obj.sender || obj.type || '').toLowerCase();
+    if (!r && (target.name || obj.name)) r = String(target.name || obj.name).toLowerCase();
+    if (!r) return null;
+    // 排除 developer / system 提示词角色
+    if (/^(developer|system|tool|function)$/.test(r)) return null;
+    if (/^(user|human|me|role_user|我|提问)$/.test(r) || /\b(user|human)\b/.test(r)) return 'user';
+    if (/^(assistant|ai|bot|role_voice|role_assistant|role_model|claude|gpt|豆包|deepseek|kimi|chatgpt|gemini|helper)$/.test(r) || /\b(assistant|voice|model|claude|gpt|deepseek|kimi|chatgpt|gemini)\b/.test(r)) return 'ai';
     return null;
   }
 
@@ -251,6 +314,85 @@
     };
   }
 
+  // 提取 ChatGPT 官方导出 conversations.json（mapping 树）或 Claude 官方导出（chat_messages）
+  function extractOfficialExport(data) {
+    var convs = Array.isArray(data) ? data : (data && typeof data === 'object' ? [data] : []);
+    if (!convs.length) return null;
+    var out = [];
+
+    for (var c = 0; c < convs.length; c++) {
+      var conv = convs[c];
+      if (!conv || typeof conv !== 'object') continue;
+
+      // 1) ChatGPT: { mapping: { id: { message, parent } }, current_node? }
+      if (conv.mapping && typeof conv.mapping === 'object') {
+        var nodes = [];
+        if (conv.current_node && conv.mapping[conv.current_node]) {
+          var curId = conv.current_node;
+          var seen = {};
+          while (curId && conv.mapping[curId] && !seen[curId]) {
+            seen[curId] = true;
+            var nd = conv.mapping[curId];
+            if (nd && nd.message) nodes.push(nd.message);
+            curId = nd.parent;
+          }
+          nodes.reverse();
+        } else {
+          for (var nk in conv.mapping) {
+            if (conv.mapping[nk] && conv.mapping[nk].message) nodes.push(conv.mapping[nk].message);
+          }
+          nodes.sort(function (a, b) { return (Number(a.create_time) || 0) - (Number(b.create_time) || 0); });
+        }
+        nodes.forEach(function (msgObj) {
+          var authorRole = msgObj.author && msgObj.author.role ? String(msgObj.author.role).toLowerCase() : '';
+          if (authorRole !== 'user' && authorRole !== 'assistant') return;
+          var parts = msgObj.content && Array.isArray(msgObj.content.parts) ? msgObj.content.parts : null;
+          var text = '';
+          if (parts) {
+            text = parts.map(function (p) {
+              if (typeof p === 'string') return p;
+              if (p && typeof p === 'object' && typeof p.text === 'string') return p.text;
+              return '';
+            }).filter(Boolean).join('\n').trim();
+          } else if (msgObj.content && typeof msgObj.content.text === 'string') {
+            text = msgObj.content.text.trim();
+          }
+          if (!text) return;
+          var tp = parseTimestamp(msgObj.create_time || conv.create_time);
+          out.push({
+            role: authorRole === 'user' ? 'user' : 'ai',
+            content: text,
+            date: tp.date,
+            time: tp.time,
+            weekday: tp.date ? weekdayFromISO(tp.date) : null
+          });
+        });
+        continue;
+      }
+
+      // 2) Claude: { chat_messages: [{ sender: 'human'|'assistant', text, created_at }] }
+      if (Array.isArray(conv.chat_messages)) {
+        conv.chat_messages.forEach(function (cm) {
+          if (!cm || typeof cm !== 'object') return;
+          var sr = String(cm.sender || cm.role || '').toLowerCase();
+          var role = /human|user/.test(sr) ? 'user' : (/assistant|claude|ai/.test(sr) ? 'ai' : null);
+          var text = typeof cm.text === 'string' ? cm.text.trim() : unwrapContentValue(cm.content).trim();
+          if (!role || !text) return;
+          var tp2 = parseTimestamp(cm.created_at || cm.updated_at || conv.created_at);
+          out.push({
+            role: role,
+            content: text,
+            date: tp2.date,
+            time: tp2.time,
+            weekday: tp2.date ? weekdayFromISO(tp2.date) : null
+          });
+        });
+      }
+    }
+
+    return out.length >= 2 ? out : null;
+  }
+
   /**
    * 检测 text 是否为 Agent 日志格式，并返回 messages 数组；否则返回 null
    */
@@ -266,7 +408,7 @@
         var lines = raw.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
         var jsonlMsgs = [];
         var jsonlOk = false;
-        for (var i = 0; i < Math.min(lines.length, 200); i++) {
+        for (var i = 0; i < Math.min(lines.length, 20000); i++) {
           try {
             var obj = JSON.parse(lines[i]);
             var msg = coerceMessage(obj);
@@ -277,10 +419,14 @@
       }
     }
 
-    // --- 2. JSON：数组 [{role, content, timestamp}] ---
+    // --- 2. JSON：数组 / 官方导出包（ChatGPT mapping / Claude chat_messages） / 嵌套数组 ---
     if ((raw.charAt(0) === '[') || (raw.charAt(0) === '{')) {
       try {
         var data = JSON.parse(raw);
+        // 优先检测 ChatGPT / Claude 官方导出结构
+        var official = extractOfficialExport(data);
+        if (official) return official;
+
         if (Array.isArray(data)) {
           // 顶层数组
           var msgs = [];
@@ -291,11 +437,22 @@
           });
           if (hasReal && msgs.length >= 2) return msgs;
         } else if (data && typeof data === 'object') {
-          // 嵌套：{ messages: [...] } / { conversation: [...] }
+          // 嵌套：{ messages: [...] } / { conversation: [...] } / { history: [...] } / { chats: [{ lines: [...] }] }
           var arr = Array.isArray(data.messages) ? data.messages
             : (Array.isArray(data.conversation) ? data.conversation
               : (Array.isArray(data.history) ? data.history
                 : null));
+          if (!arr && Array.isArray(data.chats)) {
+            var flat = [];
+            data.chats.forEach(function (ch) {
+              if (ch && Array.isArray(ch.lines)) {
+                ch.lines.forEach(function (ln) { flat.push(ln); });
+              } else if (ch) {
+                flat.push(ch);
+              }
+            });
+            arr = flat;
+          }
           if (arr) {
             var msgs2 = [];
             arr.forEach(function (it) {
@@ -502,16 +659,39 @@
     return { name: bestName, score: bestScore };
   }
 
+  function isWithinRecentDays(isoDate, recentDays) {
+    if (!isoDate || !recentDays || recentDays <= 0) return true;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+    if (!m) return true;
+    var dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var diffDays = (today.getTime() - dt.getTime()) / 86400000;
+    return diffDays >= -1 && diffDays <= recentDays;
+  }
+
   /**
    * 解析全部投喂段，返回轮次明细与严格遵循 SPEC 第 7 节协议的报告
+   * @param {Array} segments
+   * @param {Object=} opts { recentDays?: number }
    */
-  function parseSegments(segments) {
+  function parseSegments(segments, opts) {
+    opts = opts || {};
+    var recentDays = Number(opts.recentDays) || 0;
     var list = Array.isArray(segments) ? segments : [];
     var rounds = [];
+    var filteredOutRounds = 0;
     for (var i = 0; i < list.length; i++) {
       var seg = list[i] || {};
       var parsed = parseSegment(seg);
-      for (var j = 0; j < parsed.length; j++) rounds.push(parsed[j]);
+      for (var j = 0; j < parsed.length; j++) {
+        var rItem = parsed[j];
+        if (recentDays > 0 && rItem.date && !isWithinRecentDays(rItem.date, recentDays)) {
+          filteredOutRounds++;
+          continue;
+        }
+        rounds.push(rItem);
+      }
     }
 
     var totalRounds = rounds.length;
@@ -616,7 +796,7 @@
       nextWeekTodos: []
     };
 
-    return { report: report, rounds: rounds };
+    return { report: report, rounds: rounds, filteredOutRounds: filteredOutRounds };
   }
 
   function parse(segments) {

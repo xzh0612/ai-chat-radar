@@ -24,9 +24,10 @@ test('V1.0 E2E: load sample → scan → report renders', async ({ page }) => {
   // Step 2: switch to web paste
   await page.click('#tabWeb');
   await expect(page.locator('#panelWeb')).toBeVisible();
+  await expect(page.locator('#panelAgent')).toBeHidden();
 
-  // Step 3: load sample
-  await page.click('#loadSampleBtn');
+  // Step 3: load sample (web panel button is #loadSampleBtn2)
+  await page.click('#loadSampleBtn2');
   await page.waitForTimeout(400);
   await expect(page.locator('#segmentList li')).toHaveCount(7);
 

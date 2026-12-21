@@ -6,13 +6,13 @@
   'use strict';
 
   var TOPIC_COLORS = {
-    '学习备考': '#22C55E',
-    '搞钱副业': '#F59E0B',
-    '竞赛项目': '#38BDF8',
-    '生活日常': '#A78BFA',
-    '闲聊其他': '#94A3B8'
+    '学习备考': '#15803D',
+    '搞钱副业': '#B45309',
+    '竞赛项目': '#334155',
+    '生活日常': '#6D28D9',
+    '闲聊其他': '#A8A29E'
   };
-  var FALLBACK_COLORS = ['#22C55E', '#F59E0B', '#38BDF8', '#A78BFA', '#94A3B8'];
+  var FALLBACK_COLORS = ['#15803D', '#B45309', '#334155', '#6D28D9', '#A8A29E'];
 
   function escapeHtml(str) {
     return String(str == null ? '' : str)
@@ -41,7 +41,7 @@
       return;
     }
 
-    var size = 240, cx = 120, cy = 120, r = 88, stroke = 24;
+    var size = 240, cx = 120, cy = 120, r = 90, stroke = 18;
     var C = 2 * Math.PI * r;
     var offset = 0;
     var gap = list.length > 1 ? 3 : 0;
@@ -74,7 +74,7 @@
       '<div class="topics-layout">'
       + '<div class="donut-wrap">'
       + '<svg class="chart-svg donut-svg" viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="5 大话题分布环形图">'
-      + '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#1C2622" stroke-width="' + stroke + '"></circle>'
+      + '<circle class="donut-track" cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#1C2622" stroke-width="' + stroke + '"></circle>'
       + arcs
       + '<text x="' + cx + '" y="' + (cy - 3) + '" text-anchor="middle" class="donut-total">' + total + '</text>'
       + '<text x="' + cx + '" y="' + (cy + 19) + '" text-anchor="middle" class="donut-label">有效轮次</text>'
@@ -100,21 +100,24 @@
     var maxCount = Math.max.apply(null, data.map(function (d) { return d.count || 0; }).concat([1]));
     var peakCount = Math.max.apply(null, data.map(function (d) { return d.count || 0; }).concat([0]));
 
-    var W = 560, H = 282;
-    var padL = 42, padR = 18, padT = 34, padB = 52;
+    var W = 560, H = 286;
+    var padL = 42, padR = 18, padT = 38, padB = 52;
     var chartW = W - padL - padR;
     var chartH = H - padT - padB;
     var slot = chartW / data.length;
     var barW = Math.min(46, slot * 0.5);
 
-    // 水平网格与刻度
-    var ticks = 4;
+    // 计算均匀整数刻度（避免 0/1/1/2/2 或 0/3/5/8/10 不等距）
+    var tickStep = Math.max(1, Math.ceil(maxCount / 4));
+    if (tickStep > 2 && tickStep % 2 === 1 && maxCount > 8) tickStep++;
+    var scaleMax = Math.max(tickStep, Math.ceil(maxCount / tickStep) * tickStep);
     var grid = '';
-    for (var i = 0; i <= ticks; i++) {
-      var val = Math.round((maxCount * i) / ticks);
-      var gy = padT + chartH - (chartH * i) / ticks;
-      grid += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" '
-        + 'stroke="#1E2A26" stroke-width="1"' + (i === 0 ? '' : ' stroke-dasharray="3 5"') + '></line>';
+    for (var val = 0; val <= scaleMax; val += tickStep) {
+      var gy = padT + chartH - (chartH * val) / scaleMax;
+      var isBase = val === 0;
+      grid += '<line class="chart-grid-line' + (isBase ? ' is-baseline' : '') + '" '
+        + 'x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" '
+        + 'stroke="#1E2A26" stroke-width="1"' + (isBase ? '' : ' stroke-dasharray="3 5"') + '></line>';
       grid += '<text x="' + (padL - 10) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" class="axis-tick">' + val + '</text>';
     }
 
@@ -122,15 +125,14 @@
     var bars = data.map(function (d, idx) {
       var count = d.count || 0;
       var cx = padL + slot * idx + slot / 2;
-      var h = count > 0 ? Math.max((count / maxCount) * chartH, 5) : 2;
+      var h = count > 0 ? Math.max((count / scaleMax) * chartH, 5) : 2;
       var x = cx - barW / 2;
       var y = padT + chartH - h;
       var isPeak = count === peakCount && peakCount > 0;
 
       return '<g class="bar-group">'
-        + '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" '
-        + 'rx="6" fill="' + (isPeak ? '#22C55E' : '#263A33') + '"'
-        + (isPeak ? ' filter="url(#peakGlow)"' : '') + '>'
+        + '<rect class="bar-rect' + (isPeak ? ' is-peak' : '') + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" '
+        + 'rx="2" fill="' + (isPeak ? '#15803D' : '#D1CBC0') + '">'
         + '<title>' + escapeHtml(d.day) + '：' + count + ' 轮</title>'
         + '</rect>'
         + '<text x="' + cx.toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" text-anchor="middle" '

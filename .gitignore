@@ -40,6 +40,10 @@ __pycache__/
 *-sharecard-*.png
 ai-radar-weekly-*.png
 
-# 临时测试文件
+# 临时测试文件与截图
 tmp/
 /tmp/
+.screenshots/
+
+# IDE 自动打包产物
+.trae-html-share-packages/

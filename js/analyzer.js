@@ -24,17 +24,27 @@
   // 每组：动词短语列表（按"完整宣称"优先、"裸动词"置后）
   var COMPLETE_VERBS = [
     ['搞定了'],
-    ['跑通了', '跑起来了', '能跑了'],
-    ['提交上去了', '提交了', '已经提交了'],
+    ['跑通了', '跑起来了', '能跑了', '已跑通'],
+    ['提交上去了', '提交了', '已经提交了', '已提交'],
     ['写完了', '写好了', '定稿了', '定好了'],
-    ['发出去了', '发布了', '上线了'],
+    ['发出去了', '发布了', '上线了', '已发布', '已上线'],
     ['弄完了', '做完了', '已经做完了'],
-    ['完成了', '已经完成了'],
-    ['通过了', '通过了答辩'],
+    ['完成了', '已经完成了', '已完成'],
+    ['通过了', '通过了答辩', '已通过', '测试通过', '验证通过', '构建成功', '打包成功'],
     ['调通了'],
     ['定下来了', '敲定了', '确定了'],
-    ['部署好了', '部署完成了', '部署成功了']
+    ['部署好了', '部署完成了', '部署成功了', '已部署'],
+    // Agent / 开发完成态（中文）
+    ['已修复', '修好了', '修复完成', '已解决', '解决了'],
+    ['已实现', '实现了', '已添加', '已更新', '已清理', '已优化', '已重构', '已配置'],
+    ['已合并', '合并了', '已推送', '推送了', '提交成功']
   ];
+
+  // 英文开发完成态（需词边界匹配，避免子串误伤）
+  var COMPLETE_EN_RE = /\b(fixed|resolved|implemented|completed|deployed|merged|committed|pushed|verified|all checks passed|tests?\s+pass(?:ed|ing)?|build\s+succeeded|working\s+now)\b/i;
+
+  // 否定词（出现于完成态动词前 8 字符内则不算成果）
+  var ACH_NEGATE_RE = /(还没|尚未|未能|没有|没法|无法|未通过|未完成|失败|not\s+(?:yet\s+)?|didn't\s+|can't\s+|couldn't\s+|failed\s+to\s+)$/i;
 
   // 排除：用户消息明显是"请求 AI 写一段总结 / 结论 / 文档"
   // 这种即使 AI 回复里说"跑通了"也不是用户成果
@@ -69,7 +79,16 @@
     ['鸽了', 1.3], ['欠着', 1.2], ['挂着', 1.0], ['拖着', 1.2],
     ['没时间做', 1.2], ['忙不过来', 1.2], ['没空', 0.9],
     ['卡着', 1.0], ['卡壳', 1.1],
-    ['没想好', 0.9], ['没头绪', 1.0]
+    ['没想好', 0.9], ['没头绪', 1.0],
+    // Agent / 开发 WIP & 阻塞信号
+    ['待修复', 1.3], ['待处理', 1.2], ['待优化', 1.1], ['待确认', 1.1],
+    ['待测试', 1.1], ['待补充', 1.0], ['还没修', 1.3], ['没解决', 1.3],
+    ['暂未', 1.1], ['暂时跳过', 1.2], ['先不管', 1.1], ['先留着', 1.0],
+    ['回头改', 1.1], ['需要继续', 1.1], ['还要继续', 1.1], ['下一步', 0.8],
+    ['阻塞', 1.2], ['fixme', 1.2], ['wip', 1.1], ['still broken', 1.3],
+    ['still failing', 1.3], ['blocked', 1.1], ['skipped for now', 1.2],
+    ['need to fix', 1.2], ['needs to fix', 1.2], ['not yet', 1.0], ['follow-up', 0.9],
+    ['follow up', 0.9], ['remaining', 0.8]
   ];
 
   // 日常即时决策白名单："要不要 / 怎么样"如果搭配这些，不算未完成
@@ -111,8 +130,15 @@
     ['后端 API', ['API', '接口', 'endpoint', 'RESTful', 'GraphQL', 'router']],
     ['构建部署', ['部署', 'deploy', 'Docker', 'CI/CD', 'GitHub Actions', '构建失败']],
     ['代码重构', ['重构', 'refactor', '拆分', '抽离', '优化结构']],
-    ['Bug 修复', ['bug', 'Bug', '报错', 'error', '500 错误', '调试', 'debug', '卡壳']],
-    ['数据分析', ['pandas', 'matplotlib', 'CSV', '数据分析', 'groupby']]
+    ['Bug修复', ['bug', 'Bug', '报错', 'error', '500 错误', '调试', 'debug', '卡壳', '修复', 'fix', '异常']],
+    ['数据分析', ['pandas', 'matplotlib', 'CSV', '数据分析', 'groupby']],
+    ['前端样式', ['UI', 'CSS', 'HTML', '布局', '样式', '响应式', '移动端', '375px', '弹窗', '渲染', '动画']],
+    ['自动化脚本', ['Python', '脚本', 'CLI', '自动化', '扫描', 'scan_agents', '启动器']],
+    ['Git 仓库', ['git', 'commit', 'branch', 'merge', 'PR', 'push', '仓库', '冲突', 'gitignore']],
+    ['测试验收', ['test', '测试', 'E2E', 'Playwright', '断言', '校验', '验收', '联调']],
+    ['安全与权限', ['安全', '隐私', '权限', '鉴权', 'token', 'API Key', 'CORS', 'XSS', 'CSRF', '403']],
+    ['数据解析', ['JSON', 'JSONL', '正则', '解析', '字段', 'Schema', 'localStorage', '导出']],
+    ['文档与提交', ['README', '文档', 'SPEC', '规格', '说明', '截图', '视频', '留档']]
   ];
 
   // 盲区：高频重复提问的知识域
@@ -134,8 +160,14 @@
     ['Next.js 15', ['Next.js 15', 'Server Action', 'Next.js', 'Vercel']],
     ['Prisma / DB', ['Prisma', 'prisma client', 'regenerate']],
     ['部署 / CI', ['部署', 'deploy', 'CI/CD', 'GitHub Actions', 'Docker']],
-    ['代码调试', ['报错', 'error', '500 错误', 'stack trace', 'debug', 'debugger']],
-    ['PR / 代码评审', ['PR review', 'pull request review', '代码评审', 'sanitize']]
+    ['代码调试', ['报错', 'error', '500 错误', 'stack trace', 'debug', 'debugger', 'exception', 'traceback', 'crash']],
+    ['PR / 代码评审', ['PR review', 'pull request review', '代码评审', 'sanitize']],
+    ['Git / 仓库管理', ['git ', 'commit', 'gitignore', 'merge', 'branch', 'push', 'pycache', 'tracked']],
+    ['前端布局 / CSS', ['CSS', '溢出', 'overflow', '响应式', '375px', '移动端', 'hidden', 'display', 'flex', '裁切']],
+    ['正则与数据解析', ['正则', 'regex', 'JSON', 'JSONL', '解析', 'timestamp', '截断', 'UTF-8', 'GBK']],
+    ['权限 / 环境 / 端口', ['PermissionError', '权限', '403', '端口', '8765', 'localhost', 'CORS', '同源', '沙箱']],
+    ['Canvas / SVG 绘图', ['Canvas', 'SVG', 'PNG', '导出', '渲染', 'measureText', '环形图', '柱状图', 'DPI']],
+    ['测试与验收', ['Playwright', 'E2E', '断言', 'assert', '验收', '回归', '复测', 'console error']]
   ];
 
   /* ===========================================================
@@ -183,15 +215,44 @@
     return round.weekday || '某日';
   }
 
-  // 从某轮里找出"信号词附近"的原文片段（用于 reason / evidence 截取）
+  // 从某轮里找出"信号词附近"的原文片段，尽量对齐标点边界，避免半词截断
   function snippetNear(text, trigger, around) {
     if (!trigger) return '';
-    var idx = text.indexOf(trigger);
+    var flat = String(text || '').replace(/\s+/g, ' ').trim();
+    var idx = flat.indexOf(trigger);
     if (idx < 0) return '';
-    var a = Math.max(0, idx - (around || 20));
-    var b = Math.min(text.length, idx + trigger.length + (around || 30));
-    var piece = text.slice(a, b).replace(/\s+/g, ' ').trim();
-    return piece;
+    var maxBefore = around || 20;
+    var maxAfter = around || 30;
+    var a = Math.max(0, idx - maxBefore);
+    var b = Math.min(flat.length, idx + trigger.length + maxAfter);
+    // 尽量向前对齐到句号/问号/叹号/分号/换行空格
+    var stopBefore = -1;
+    for (var i = idx - 1; i >= a; i--) {
+      if (/[。？！；\n?!;]/.test(flat[i])) { stopBefore = i + 1; break; }
+    }
+    if (stopBefore >= 0 && stopBefore <= idx) a = stopBefore;
+    // 尽量向后对齐到句界
+    var stopAfter = -1;
+    for (var j = idx + trigger.length; j < b; j++) {
+      if (/[。？！；\n?!;]/.test(flat[j])) { stopAfter = j + 1; break; }
+    }
+    if (stopAfter > idx) b = stopAfter;
+    var piece = flat.slice(a, b).trim();
+    var lead = a > 0 && !/[。？！；?!;]\s*$/.test(flat.slice(Math.max(0, a - 2), a)) ? '…' : '';
+    var tail = b < flat.length && !/[。？！；?!;]$/.test(piece) ? '…' : '';
+    return lead + piece + tail;
+  }
+
+  function dedupeSignals(matched) {
+    // 长的信号词优先保留，过滤被包含的短词（如 "要不要" 被 "要不要报名" 包含）
+    var sorted = matched.slice().sort(function (a, b) { return b.length - a.length; });
+    var kept = [];
+    sorted.forEach(function (sig) {
+      var low = sig.toLowerCase();
+      var covered = kept.some(function (k) { return k.toLowerCase().indexOf(low) >= 0; });
+      if (!covered) kept.push(sig);
+    });
+    return kept;
   }
 
   /* ===========================================================
@@ -202,6 +263,28 @@
     var userText = String(round.user || '');
     var aiText = String(round.ai || '');
 
+    function isNegated(src, idx) {
+      return ACH_NEGATE_RE.test(src.slice(Math.max(0, idx - 12), idx));
+    }
+
+    function buildAch(verbIdx, source, claimant) {
+      var before = source.slice(Math.max(0, verbIdx - 60), verbIdx);
+      var after = source.slice(verbIdx, verbIdx + 80);
+      var snippet = (before + after).replace(/\s+/g, ' ').trim();
+      var subject = extractSubject(before) || extractSubject(after) || extractSubject(source) || extractSubject(userText + '\n' + aiText);
+      if (!subject) subject = '本轮任务';
+      return {
+        title: '搞定' + subject,
+        detail: (claimant === 'user' ? '已在本周记录中确认完成并闭环' : '已在对话回复中确认达成进展') + '（' + subject + '）',
+        evidence: humanWeekday(round) + (round.time ? ' ' + round.time : '') + ' · ' + snippet.slice(0, 88),
+        subject: subject,
+        _claimant: claimant,
+        _date: round.date || '',
+        _time: round.time || '',
+        _weekday: round.weekday || ''
+      };
+    }
+
     for (var i = 0; i < COMPLETE_VERBS.length; i++) {
       var group = COMPLETE_VERBS[i];
       for (var j = 0; j < group.length; j++) {
@@ -210,39 +293,33 @@
         // 1) 优先在用户文本中找（用户宣称"搞定了"）
         var idx = userText.indexOf(verb);
         var claimant = 'user';
+        if (idx >= 0 && isNegated(userText, idx)) idx = -1;
 
         // 2) 其次 AI 回复中找（前提：这一轮用户消息不是"帮我 X 写 Y 结论"）
         if (idx < 0) {
           var isRequest = REQUEST_PATTERNS.some(function (re) { return re.test(userText); });
-          if (isRequest) continue;  // 用户本来就在请求"写一段总结"，跳过
-          if (QUESTION_START_PATTERNS.test(userText.trim())) continue;  // 纯提问轮
+          if (isRequest) continue;
+          if (QUESTION_START_PATTERNS.test(userText.trim())) continue;
           idx = aiText.indexOf(verb);
+          if (idx >= 0 && isNegated(aiText, idx)) idx = -1;
           claimant = 'ai';
         }
         if (idx < 0) continue;
 
-        var source = (claimant === 'user' ? userText : aiText);
-        var before = source.slice(Math.max(0, idx - 60), idx);
-        var after = source.slice(idx, idx + 80);
-        var snippet = (before + ' ' + after).replace(/\s+/g, ' ').trim();
+        return buildAch(idx, claimant === 'user' ? userText : aiText, claimant);
+      }
+    }
 
-        var subject = extractSubject(before) || extractSubject(after) || extractSubject(source) || extractSubject(userText + '\n' + aiText);
-        if (!subject) subject = '本轮任务';
-
-        var title = '搞定' + subject;
-        var detail = snippet.slice(0, 120);
-        var evidence = humanWeekday(round) + (round.time ? ' ' + round.time : '') + ' · ' + snippet.slice(0, 80);
-
-        return {
-          title: title,
-          detail: detail,
-          evidence: evidence,
-          subject: subject,
-          _claimant: claimant,
-          _date: round.date || '',
-          _time: round.time || '',
-          _weekday: round.weekday || ''
-        };
+    // 3) 英文 Agent 开发完成态兜底
+    var um = COMPLETE_EN_RE.exec(userText);
+    if (um && !isNegated(userText, um.index)) {
+      return buildAch(um.index, userText, 'user');
+    }
+    var isReq = REQUEST_PATTERNS.some(function (re) { return re.test(userText); });
+    if (!isReq && !QUESTION_START_PATTERNS.test(userText.trim())) {
+      var am = COMPLETE_EN_RE.exec(aiText);
+      if (am && !isNegated(aiText, am.index)) {
+        return buildAch(am.index, aiText, 'ai');
       }
     }
     return null;
@@ -292,23 +369,32 @@
     }
     if (!subject) subject = '待办事项';
 
-    // 原文 reason 截取
+    // 原文 reason 截取（信号词去重 + 片段去重，避免重复拼接）
+    var cleanMatched = dedupeSignals(matched);
     var reasonParts = [];
-    matched.slice(0, 2).forEach(function (m) {
-      var piece = snippetNear(text, m, 12);
-      if (piece) reasonParts.push('…' + piece + '…');
+    var rawUser = userText.replace(/\s+/g, ' ').trim();
+    cleanMatched.slice(0, 2).forEach(function (m) {
+      // 优先从用户原话截取，避免把 AI 回答误当用户未完成计划
+      var piece = snippetNear(rawUser, m, 18) || snippetNear(text, m, 18);
+      if (!piece) return;
+      var dup = reasonParts.some(function (prev) {
+        var pCore = prev.replace(/^…|…$/g, '').slice(0, 16);
+        var cCore = piece.replace(/^…|…$/g, '').slice(0, 16);
+        return prev === piece || (pCore && piece.indexOf(pCore) >= 0) || (cCore && prev.indexOf(cCore) >= 0);
+      });
+      if (!dup) reasonParts.push(piece);
     });
-    var reason = reasonParts.join('；') || ('提及 "' + matched[0] + '"，疑似计划尚未闭环');
+    var reason = reasonParts.join('；') || ('提及「' + cleanMatched[0] + '」，疑似计划尚未闭环');
 
     var title = '未完成 · ' + subject;
-    var evidence = humanWeekday(round) + (round.time ? ' ' + round.time : '') + ' · ' + reason.slice(0, 80);
+    var evidence = humanWeekday(round) + (round.time ? ' ' + round.time : '') + ' · ' + reason.slice(0, 88);
 
     return {
       title: title,
       reason: reason,
       evidence: evidence,
       subject: subject,
-      signalKey: matched[0],
+      signalKey: cleanMatched[0],
       score: score,
       _date: round.date || '',
       _time: round.time || '',
@@ -328,11 +414,12 @@
   function mergeUnfinished(items, achievementsBySubject) {
     if (!items.length) return [];
 
-    // 按 subject 聚合：取最高分那条
+    // 按 subject 聚合：取最高分那条（同分取较晚一条）
     var groups = {};
     items.forEach(function (it) {
       var key = it.subject;
-      if (!groups[key] || groups[key].score > groups[key].score) {
+      var prev = groups[key];
+      if (!prev || it.score > prev.score || (it.score === prev.score && cmpDate(it._date, it._time) >= cmpDate(prev._date, prev._time))) {
         groups[key] = it;
       }
     });
@@ -370,7 +457,7 @@
       if (!s || s.length < 6) return;
       var looksLikeQuestion = /[?？]/.test(s)
         || /怎么|为什么|到底|有没有|是不是|如何|哪|哪些|什么/.test(s)
-        || /卡住|卡壳|没思路|没头绪|纠结|犹豫/.test(s);
+        || /卡住|卡壳|没思路|没头绪|纠结|犹豫|待修复|还没修|没解决|报错|失败|溢出|裁切|模糊/.test(s);
       if (looksLikeQuestion) pieces.push(s);
     });
     return pieces;
@@ -395,6 +482,38 @@
       }
     }
     return bestHits >= 1 ? best : null;
+  }
+
+  function suggestionForDomain(domain) {
+    if (/高数|中值定理|极限|泰勒|概率|线代/.test(domain)) {
+      return '集中整理 3–5 道经典变式题 + 建立 3 个判别口诀';
+    }
+    if (/数据库范式/.test(domain)) {
+      return '画一张范式判定对比表，集中练 3 道分解与候选码题';
+    }
+    if (/Python|pandas|Next\.js|Prisma|部署|代码|爬虫|PR|Git|CSS|正则|权限|Canvas|SVG|测试/.test(domain)) {
+      return '沉淀成一页排查 Checklist，记录复现条件、根因与验证命令';
+    }
+    if (/自媒体|选题|文案|简历/.test(domain)) {
+      return '整理 3 个可复用模板，用 1 个真实作品直接迭代检验';
+    }
+    if (/英语|四六级/.test(domain)) {
+      return '集中复盘高频错题句型，本周完成 2 篇限时专项练习';
+    }
+    return '针对该主题做一次 20 分钟集中拆解，整理 3 条关键要点';
+  }
+
+  function todoTextForBlind(domain) {
+    if (/高数|中值定理|极限|泰勒|概率|线代/.test(domain)) {
+      return '本周内花 20 分钟整理【' + domain + '】的 3 个判别口诀 + 5 道变式题';
+    }
+    if (/数据库|Python|pandas|Next\.js|Prisma|部署|代码|爬虫|PR|Git|CSS|正则|权限|Canvas|SVG|测试/.test(domain)) {
+      return '本周内花 20 分钟把【' + domain + '】踩坑整理成可复用排查清单';
+    }
+    if (/自媒体|选题|文案|简历/.test(domain)) {
+      return '本周内花 20 分钟沉淀【' + domain + '】的 3 个模板并产出 1 版初稿';
+    }
+    return '本周内花 20 分钟集中复盘【' + domain + '】并总结 3 条关键要点';
   }
 
   function findBlindSpots(rounds) {
@@ -429,7 +548,7 @@
       blind.push({
         topic: domain,
         frequency: counts[domain],
-        suggestion: '集中整理 3–5 道经典变式题 + 建立 3 个判别口诀',
+        suggestion: suggestionForDomain(domain),
         evidence: evidence,
         _allEvidence: totalEvidence[domain]
       });
@@ -468,10 +587,10 @@
     var parts = [];
     // 高峰日
     if (meta.peakDay && meta.totalRounds > 0) {
-      parts.push('这周你在 ' + meta.peakDay + ' 聊得最凶（共 ' + meta.totalRounds + ' 轮）');
+      parts.push('这周你在' + meta.peakDay + '聊得最凶（共 ' + meta.totalRounds + ' 轮）');
     }
     // 主导话题
-    parts.push(topTopic + ' 是本周最集中的话题');
+    parts.push(topTopic + '是本周最集中的话题');
     // 最大未完成
     if ((report.unfinished || []).length) {
       var una = report.unfinished[0];
@@ -502,7 +621,7 @@
     (report.blindSpots || []).slice(0, 3).forEach(function (b) {
       todos.push({
         id: 't' + (idx++),
-        text: '本周内花 20 分钟整理【' + b.topic + '】的 3 个判别口诀 + 5 道变式题',
+        text: todoTextForBlind(b.topic),
         done: false,
         source: 'blind:' + b.topic
       });
@@ -543,8 +662,15 @@
     // 3) 盲区
     var blindList = findBlindSpots(rounds);
 
-    // 4) 装 resumePrompt
-    unaList.forEach(function (u) { u.resumePrompt = buildResumePrompt('unfinished', u); });
+    // 4) 装 resumePrompt 并清理内部临时字段
+    var publicUna = unaList.map(function (u) {
+      return {
+        title: u.title,
+        reason: u.reason,
+        evidence: u.evidence,
+        resumePrompt: buildResumePrompt('unfinished', u)
+      };
+    });
     blindList.forEach(function (b) { b.resumePrompt = buildResumePrompt('blind', b); delete b._allEvidence; });
 
     // 5) 拼完整 report（基于 parser 给的 baseReport，补上缺失字段）
@@ -554,7 +680,7 @@
     report.topics = baseReport.topics;
     report.dailyActivity = baseReport.dailyActivity;
     report.achievements = achList;
-    report.unfinished = unaList;
+    report.unfinished = publicUna;
     report.blindSpots = blindList;
     report.nextWeekTodos = [];
 
@@ -577,7 +703,7 @@
     '{',
     '  "headline": "一句话本周主题总结，不超过 60 字",',
     '  "achievements": [{ "title": "成果标题", "detail": "细节", "evidence": "周X HH:MM · 原话摘录" }],',
-    '"unfinished": [{ "title": "未完成事项标题", "reason": "为何未完成", "evidence": "周X HH:MM · 原话", "resumePrompt": "一段让 AI 直接接着干的 Prompt，开头写\\「上周我在推进【X】时卡住了没收尾…\\」" }],',
+    '"unfinished": [{ "title": "未完成事项标题", "reason": "为何未完成", "evidence": "周X HH:MM · 原话", "resumePrompt": "一段让 AI 直接接着干的 Prompt，开头写「上周我在推进【X】时卡住了没收尾…」" }],',
     '  "blindSpots": [{ "topic": "盲区名", "frequency": 2, "suggestion": "建议", "evidence": "周X HH:MM · 原话", "resumePrompt": "一段让 AI 直接帮你拆盲区的 Prompt" }],',
     '  "nextWeekTodos": [{ "text": "可执行待办", "done": false }]',
     '}',
@@ -645,11 +771,15 @@
   }
 
   function tryParseJson(text) {
-    try { return JSON.parse(String(text || '').trim()); } catch (e) { /* fallthrough */ }
+    function asObj(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : null; }
+    try {
+      var direct = asObj(JSON.parse(String(text || '').trim()));
+      if (direct) return direct;
+    } catch (e) { /* fallthrough */ }
     // 兜底：用正则抓第一个 {...}
     var m = String(text || '').match(/\{[\s\S]*\}/);
     if (m) {
-      try { return JSON.parse(m[0]); } catch (e) { return null; }
+      try { return asObj(JSON.parse(m[0])); } catch (e) { return null; }
     }
     return null;
   }
@@ -692,32 +822,34 @@
     opts = opts || {};
     var segments = Array.isArray(opts.segments) ? opts.segments : [];
     var llmCfg = opts.llmConfig || null;
+    var recentDays = Number(opts.recentDays) || 0;
 
     // 先 parser.js 做基础切分 + topics/dailyActivity/meta
     var parsed = (global.RadarParser || {}).parseSegments
-      ? global.RadarParser.parseSegments(segments)
-      : { report: { meta: { mode: 'local', dateRange: '', totalRounds: 0, totalChars: 0, activeDays: 0, peakDay: '' }, topics: [], dailyActivity: [], headline: '' }, rounds: [] };
+      ? global.RadarParser.parseSegments(segments, recentDays > 0 ? { recentDays: recentDays } : undefined)
+      : { report: { meta: { mode: 'local', dateRange: '', totalRounds: 0, totalChars: 0, activeDays: 0, peakDay: '' }, topics: [], dailyActivity: [], headline: '' }, rounds: [], filteredOutRounds: 0 };
 
     var rounds = parsed.rounds || [];
     var baseReport = parsed.report;
+    var filteredOutRounds = parsed.filteredOutRounds || 0;
 
     // LLM 优先（若配置启用）
     if (llmCfg && llmCfg.enabled && llmCfg.apiKey && llmCfg.baseUrl && llmCfg.model) {
       return analyzeByLLM(rounds, baseReport, llmCfg)
         .then(function (report) {
-          return { report: report, source: 'llm' };
+          return { report: report, source: 'llm', filteredOutRounds: filteredOutRounds };
         })
         .catch(function (err) {
           // 失败 → 自动回退本地引擎
           var localReport = analyzeLocal(rounds, baseReport);
           localReport.meta.mode = 'local-fallback';
           localReport._llmError = err && err.message ? err.message : String(err);
-          return { report: localReport, source: 'local-fallback', error: localReport._llmError };
+          return { report: localReport, source: 'local-fallback', error: localReport._llmError, filteredOutRounds: filteredOutRounds };
         });
     }
 
     // 默认走本地规则引擎
-    return Promise.resolve({ report: analyzeLocal(rounds, baseReport), source: 'local' });
+    return Promise.resolve({ report: analyzeLocal(rounds, baseReport), source: 'local', filteredOutRounds: filteredOutRounds });
   }
 
   /* ---------- localStorage 持久化 ---------- */

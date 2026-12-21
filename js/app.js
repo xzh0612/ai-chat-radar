@@ -8,7 +8,7 @@
   'use strict';
 
   var PLATFORMS = ['豆包', 'DeepSeek', 'Kimi', 'ChatGPT', 'Gemini', '其他'];
-  var AGENT_PLATFORMS = ['TRAE', 'Claude Code', 'Claude', 'Codex', 'Cursor', 'Gemini', '本地 Agent'];
+  var AGENT_PLATFORMS = ['WorkBuddy', 'TRAE CN', 'TRAE', 'Claude Code', 'Claude', 'Codex', 'Cursor', 'Gemini', 'Antigravity', 'Ollama', 'Marvis', 'Kimi', 'Qwen', 'Coze', 'Cline', 'OpenClaw', 'Copilot', '本地 Agent'];
   var SCAN_STAGES = [
     '正在切片对话轮次…',
     '正在聚类话题与盲区…',
@@ -21,12 +21,18 @@
   var LS_CFG = 'radar.llmConfig.v1';
   var LS_REPORT = 'radar.lastReport.v1';
   var LS_TODOS = 'radar.todos.v1';
+  var LS_DISABLED_AGENTS = 'radar.disabledAgents.v1';
 
   var state = {
     segments: [],         // 当前投喂篮的 segments
     platform: '豆包',
     currentTab: 'web',    // 'agent' | 'web'
     agentExport: null,    // 目录扫描得到的 export 结构
+    localScanner: false,  // 是否已连接 scan_agents.py 本地同源自动扫描服务
+    scanningApi: false,
+    detectedAgents: [],   // [{ name, installed, fileCount }]
+    privateApps: [],      // [{ name, reason }] 活跃但为私有数据库/加密存储的 AI 应用
+    disabledAgents: {},   // { [name]: true } 记住用户取消勾选的 Agent
     llmCfg: null,
     report: null,
     todos: null,
@@ -96,8 +102,14 @@
     var panelWeb = $('panelWeb');
     var tabAgent = $('tabAgent');
     var tabWeb = $('tabWeb');
-    if (panelAgent) panelAgent.hidden = !isAgent;
-    if (panelWeb) panelWeb.hidden = isAgent;
+    if (panelAgent) {
+      panelAgent.hidden = !isAgent;
+      panelAgent.classList.toggle('active', isAgent);
+    }
+    if (panelWeb) {
+      panelWeb.hidden = isAgent;
+      panelWeb.classList.toggle('active', !isAgent);
+    }
     if (tabAgent) tabAgent.classList.toggle('active', isAgent);
     if (tabAgent) tabAgent.setAttribute('aria-selected', String(isAgent));
     if (tabWeb) tabWeb.classList.toggle('active', !isAgent);
@@ -114,8 +126,195 @@
    * Agent 目录扫描（showDirectoryPicker + webkitdirectory 降级）
    * ========================= */
 
-  function pickAgentDirectory() {
-    // 优先 showDirectoryPicker（Chrome 86+ / Edge 86+）
+  function updateScannerModeUI() {
+    var label = $('pickDirBtnLabel');
+    var hint = $('scannerModeHint');
+    var manualBtn = $('pickManualDirBtn');
+    var copyCmdBtn = $('copyScanCmdBtn');
+    if (state.localScanner) {
+      if (label) label.textContent = '一键扫描本机 Agent（免选目录）';
+      if (hint) {
+        hint.classList.add('is-live');
+        hint.innerHTML = '已连接本地自动扫描服务（<code>127.0.0.1</code>）：点左侧按钮直接只读扫描本机所有 Agent 目录，无需手动选文件夹。';
+      }
+      if (manualBtn) manualBtn.hidden = false;
+      if (copyCmdBtn) copyCmdBtn.hidden = true;
+    } else {
+      if (label) label.textContent = '手动选择 Agent 目录';
+      if (hint) {
+        hint.classList.remove('is-live');
+        hint.innerHTML = '受浏览器安全沙箱限制，纯静态网页不能直接读盘。双击项目目录的 <code>一键扫描.command</code>（Windows 用 <code>一键扫描.bat</code>）或运行 <code>python3 scan_agents.py</code>，即可免选目录真·一键扫描。';
+      }
+      if (manualBtn) manualBtn.hidden = true;
+      if (copyCmdBtn) copyCmdBtn.hidden = false;
+    }
+  }
+
+  function loadDisabledAgents() {
+    try {
+      var raw = localStorage.getItem(LS_DISABLED_AGENTS);
+      var arr = raw ? JSON.parse(raw) : [];
+      var map = {};
+      if (Array.isArray(arr)) arr.forEach(function (n) { if (n) map[n] = true; });
+      return map;
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveDisabledAgents() {
+    try {
+      var arr = Object.keys(state.disabledAgents).filter(function (k) { return state.disabledAgents[k]; });
+      localStorage.setItem(LS_DISABLED_AGENTS, JSON.stringify(arr));
+    } catch (e) { /* ignore quota */ }
+  }
+
+  function getSelectedAgentNames() {
+    return (state.detectedAgents || [])
+      .filter(function (a) { return a && a.fileCount > 0 && !state.disabledAgents[a.name]; })
+      .map(function (a) { return a.name; });
+  }
+
+  function renderAgentFilterChips() {
+    var row = $('agentFilterRow');
+    var wrap = $('agentFilterChips');
+    var meta = $('agentFilterMeta');
+    if (!row || !wrap) return;
+    if (!state.localScanner || !state.detectedAgents.length) {
+      row.hidden = true;
+      return;
+    }
+    row.hidden = false;
+    var activeAgents = state.detectedAgents.filter(function (a) { return a.fileCount > 0; });
+    var selectedNames = getSelectedAgentNames();
+    var selectedFiles = state.detectedAgents.reduce(function (s, a) {
+      return s + (a.fileCount > 0 && !state.disabledAgents[a.name] ? a.fileCount : 0);
+    }, 0);
+    if (meta) {
+      meta.textContent = '已选 ' + selectedNames.length + '/' + activeAgents.length + ' · ' + selectedFiles + ' 个文件';
+    }
+    wrap.innerHTML = state.detectedAgents.map(function (a) {
+      var hasFiles = a.fileCount > 0;
+      var selected = hasFiles && !state.disabledAgents[a.name];
+      return '<button type="button" class="agent-chip' + (selected ? ' is-selected' : '') + '"'
+        + ' data-agent="' + escapeHtml(a.name) + '"'
+        + (hasFiles ? '' : ' disabled title="近 7 天未检测到可解析的对话文件"')
+        + ' aria-pressed="' + selected + '">'
+        + '<span class="agent-chip-check">' + (selected ? '✓' : '') + '</span>'
+        + '<span>' + escapeHtml(a.name) + '</span>'
+        + '<span class="agent-chip-count">' + (hasFiles ? a.fileCount : '无记录') + '</span>'
+        + '</button>';
+    }).join('');
+
+    var scanBtn = $('pickDirBtn');
+    if (scanBtn && state.localScanner && !state.scanningApi) {
+      scanBtn.disabled = activeAgents.length > 0 && selectedNames.length === 0;
+    }
+
+    var privNote = $('privateAppsNote');
+    if (privNote) {
+      if (state.privateApps && state.privateApps.length) {
+        privNote.hidden = false;
+        privNote.innerHTML = '<b>另检测到以下活跃 AI 应用</b>（数据为私有数据库/二进制，暂不支持直扫，可导出文本后切到「手动粘贴」）：'
+          + state.privateApps.map(function (pa) {
+            return '<span class="private-app-tag" title="' + escapeHtml(pa.reason) + '">' + escapeHtml(pa.name) + '</span>';
+          }).join('');
+      } else {
+        privNote.hidden = true;
+      }
+    }
+  }
+
+  function loadDetectedAgents() {
+    fetch('/api/agents', { headers: { 'X-Radar-Local': '1' }, cache: 'no-store' })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .then(function (data) {
+        if (!data || !Array.isArray(data.agents)) return;
+        state.detectedAgents = data.agents;
+        state.privateApps = Array.isArray(data.privateApps) ? data.privateApps : [];
+        renderAgentFilterChips();
+      })
+      .catch(function () { /* 忽略探测失败，回退全量扫描 */ });
+  }
+
+  function probeLocalScanner() {
+    if (location.protocol !== 'http:' || (location.hostname !== '127.0.0.1' && location.hostname !== 'localhost')) {
+      state.localScanner = false;
+      updateScannerModeUI();
+      renderAgentFilterChips();
+      return;
+    }
+    fetch('/api/health', { cache: 'no-store' })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .then(function (data) {
+        state.localScanner = !!(data && data.ok && data.scanner === 'local');
+        updateScannerModeUI();
+        if (state.localScanner) loadDetectedAgents();
+        else renderAgentFilterChips();
+      })
+      .catch(function () {
+        state.localScanner = false;
+        updateScannerModeUI();
+        renderAgentFilterChips();
+      });
+  }
+
+  function runOneClickLocalApiScan() {
+    if (state.scanningApi) return;
+    var hasDetected = state.detectedAgents.some(function (a) { return a.fileCount > 0; });
+    var selected = getSelectedAgentNames();
+    if (hasDetected && !selected.length) {
+      showToast('请先至少勾选一个有记录的 Agent');
+      return;
+    }
+    state.scanningApi = true;
+    var btn = $('pickDirBtn');
+    var label = $('pickDirBtnLabel');
+    if (btn) btn.disabled = true;
+    if (label) label.textContent = '正在扫描所选 Agent…';
+
+    var scanUrl = hasDetected
+      ? '/api/scan?platforms=' + encodeURIComponent(selected.join(','))
+      : '/api/scan';
+
+    fetch(scanUrl, { headers: { 'X-Radar-Local': '1' }, cache: 'no-store' })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        return resp.json();
+      })
+      .then(function (data) {
+        var segs = data && Array.isArray(data.segments) ? data.segments : [];
+        if (!segs.length) {
+          showToast('未在本机常用 Agent 目录找到近 7 天对话记录，可尝试手动选目录或载入示例');
+          return;
+        }
+        var platformMap = {};
+        segs.forEach(function (s) {
+          var p = s.platform || '本地 Agent';
+          platformMap[p] = (platformMap[p] || 0) + 1;
+        });
+        state.agentExport = { segments: segs, platformMap: platformMap };
+        loadAgentSegmentsIntoBasket(segs, platformMap);
+        showToast('自动扫到 ' + segs.length + ' 个本机对话文件，正在生成周刊…', 'ok');
+        setTimeout(function () { runScan(); }, 350);
+      })
+      .catch(function (err) {
+        showToast('本地自动扫描失败：' + (err && err.message ? err.message : String(err)) + '（可点「手动选择其他目录」）');
+      })
+      .finally(function () {
+        state.scanningApi = false;
+        if (btn) btn.disabled = false;
+        updateScannerModeUI();
+        renderAgentFilterChips();
+      });
+  }
+
+  function pickAgentDirectory(forceManual) {
+    if (!forceManual && state.localScanner) {
+      runOneClickLocalApiScan();
+      return;
+    }
+    // 降级 / 手动：优先 showDirectoryPicker（Chrome 86+ / Edge 86+）
     if (window.showDirectoryPicker) {
       window.showDirectoryPicker({ mode: 'read', startIn: 'documents' })
         .then(function (dirHandle) {
@@ -181,15 +380,24 @@
     for (var i = 0; i < allFiles.length; i++) {
       var f = allFiles[i];
       var platform = detectAgentPlatform(f.path, rootName);
+      var text = '';
+      try {
+        text = await f.file.text();
+      } catch (e) {
+        continue; // 单个损坏或无权限文件跳过，不中断整次扫描
+      }
       platformMap[platform] = (platformMap[platform] || 0) + 1;
-      var text = await f.file.text();
       segments.push({
-        id: 'agent-' + i,
+        id: 'agent-' + segments.length,
         platform: platform,
         date: guessDateFromPath(f.path),
         path: f.path,
         text: text
       });
+    }
+    if (!segments.length) {
+      showToast('目录下 7 天内没有可读取的对话记录文件');
+      return;
     }
     state.agentExport = { segments: segments, platformMap: platformMap };
     loadAgentSegmentsIntoBasket(segments, platformMap);
@@ -202,6 +410,7 @@
       if (combined.toLowerCase().indexOf(n.toLowerCase()) >= 0) return n;
     }
     // 文件内关键词特征
+    if (/antigravity/i.test(combined)) return 'Antigravity';
     if (/trae/i.test(path)) return 'TRAE';
     if (/claude/i.test(path)) return 'Claude Code';
     if (/codex/i.test(path)) return 'Codex';
@@ -212,11 +421,24 @@
 
   function guessDateFromPath(path) {
     var m = String(path || '').match(/(\d{4})[-_](\d{1,2})[-_](\d{1,2})/);
-    if (m) return m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3]);
-    return null;
+    if (!m) return null;
+    var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+    return y + '-' + pad2(mo) + '-' + pad2(d);
   }
 
   function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function shouldSkipRelativePath(relPath) {
+    var parts = String(relPath || '').split('/').filter(Boolean);
+    for (var i = 0; i < parts.length - 1; i++) {
+      var p = parts[i];
+      if (/^(node_modules|\.git|\.hg|\.svn|__pycache__|\.cache|\.npm|\.pnpm)$/i.test(p)) return true;
+      if (i > 0 && p.charAt(0) === '.') return true;
+    }
+    return false;
+  }
 
   function buildExportFromFiles(fileList) {
     var maxMB = 5 * 1024 * 1024;
@@ -226,26 +448,31 @@
     var segments = [];
 
     Array.prototype.forEach.call(fileList, function (file) {
-      // 过滤目录（webkitdirectory 里会把目录也带进来，但 size 为 0）
       if (file.size === 0 && !file.name) return;
+      var relPath = file.webkitRelativePath || file.name;
+      if (shouldSkipRelativePath(relPath)) return;
       if (!/\.(jsonl|json|md|txt)$/i.test(file.name)) return;
       if (file.size > maxMB) return;
       if (file.lastModified < cutoff) return;
 
-      var platform = detectAgentPlatform(file.name, '');
-      platformMap[platform] = (platformMap[platform] || 0) + 1;
+      var platform = detectAgentPlatform(relPath, '');
+      var root = relPath.split('/')[0] || '';
+      if (platform === '本地 Agent' && root) platform = detectAgentPlatform(relPath, root);
 
       promises.push(new Promise(function (resolve) {
         var reader = new FileReader();
         reader.onload = function () {
           var text = String(reader.result || '');
-          segments.push({
-            id: 'agent-' + segments.length,
-            platform: platform,
-            date: guessDateFromPath(file.name),
-            path: file.name,
-            text: text
-          });
+          if (text.trim()) {
+            platformMap[platform] = (platformMap[platform] || 0) + 1;
+            segments.push({
+              id: 'agent-' + segments.length,
+              platform: platform,
+              date: guessDateFromPath(relPath),
+              path: relPath,
+              text: text
+            });
+          }
           resolve();
         };
         reader.onerror = function () { resolve(); };
@@ -318,7 +545,8 @@
       var p = btn.getAttribute('data-platform');
       if (PLATFORMS.indexOf(p) < 0) return;
       state.platform = p;
-      renderPlatformChips();
+      state.disabledAgents = loadDisabledAgents();
+    renderPlatformChips();
     });
   }
 
@@ -353,7 +581,7 @@
       if (first.date) metaParts.push(first.date + (first.weekday ? ' ' + first.weekday : ''));
       else if (first.weekday) metaParts.push(first.weekday);
       else metaParts.push('未标注日期');
-      if (seg.path) metaParts.push('📄 ' + seg.path.split('/').slice(-1)[0]);
+      if (seg.path) metaParts.push(seg.path.split('/').slice(-1)[0]);
 
       return '<li class="segment-item" data-id="' + escapeHtml(seg.id) + '">'
         + '<span class="platform-badge">' + escapeHtml(seg.platform) + '</span>'
@@ -432,19 +660,23 @@
     var added = 0;
     accepted.forEach(function (file) {
       var reader = new FileReader();
-      reader.onload = function () {
+      var done = function () {
         loaded++;
+        if (loaded === accepted.length) {
+          refreshBasket();
+          refreshTabScanBtn();
+          showToast(added ? ('已导入 ' + added + ' 段对话') : '未导入有效对话内容', added ? 'ok' : undefined);
+        }
+      };
+      reader.onload = function () {
         var raw = String(reader.result || '');
         if (raw.trim()) {
           var detected = window.RadarParser.detectPlatformFromText ? window.RadarParser.detectPlatformFromText(raw) : '其他';
           if (addSegment(raw, detected)) added++;
         }
-        if (loaded === accepted.length) {
-          refreshBasket();
-          refreshTabScanBtn();
-          showToast('已导入 ' + added + ' 段对话', 'ok');
-        }
+        done();
       };
+      reader.onerror = done;
       reader.readAsText(file, 'utf-8');
     });
   }
@@ -496,10 +728,11 @@
     var cfg = state.llmCfg || RadarAnalyzer.loadLlmConfig();
     state.llmCfg = cfg;
 
-    // 1) 先在后台开始分析（不阻塞动画）
+    // 1) 先在后台开始分析（真实 Agent 扫描自动仅保留近 7 天轮次；示例数据保留全部）
     var analysisPromise = RadarAnalyzer.analyze({
       segments: state.segments,
-      llmConfig: cfg && cfg.enabled ? cfg : null
+      llmConfig: cfg && cfg.enabled ? cfg : null,
+      recentDays: state.agentExport ? 7 : 0
     });
 
     // 2) 立即切换到扫描过渡层
@@ -524,17 +757,31 @@
       // 持久化
       RadarAnalyzer.saveReport(res.report);
 
-      // 待办：优先恢复 localStorage，否则用 report 生成
+      // 待办：恢复自动待办勾选状态 + 完整保留所有手动新增待办
       var savedTodos = RadarAnalyzer.loadTodos();
-      if (savedTodos && savedTodos.length && (res.report.nextWeekTodos || []).length) {
-        // 把 savedTodos 的 checked 状态合并到 report.todos
-        var savedMap = {};
-        savedTodos.forEach(function (t) { savedMap[t.source || t.text] = t; });
-        res.report.nextWeekTodos = res.report.nextWeekTodos.map(function (t) {
-          var match = savedMap[t.source] || savedMap[t.text];
+      if (Array.isArray(savedTodos) && savedTodos.length) {
+        var autoMap = {};
+        var manualTodos = [];
+        savedTodos.forEach(function (t) {
+          if (!t || !t.text) return;
+          if (t.source === 'manual' || String(t.id || '').indexOf('m-') === 0) {
+            manualTodos.push({ id: t.id || ('m-' + Date.now() + '-' + manualTodos.length), text: t.text, done: !!t.done, source: 'manual' });
+          } else {
+            autoMap[t.source || t.text] = t;
+          }
+        });
+        var mergedTodos = (res.report.nextWeekTodos || []).map(function (t) {
+          var match = autoMap[t.source] || autoMap[t.text];
           if (match) t.done = !!match.done;
           return t;
         });
+        // 追加手动待办（去重同文案）
+        manualTodos.forEach(function (mt) {
+          var exists = mergedTodos.some(function (t) { return t.text === mt.text; });
+          if (!exists) mergedTodos.push(mt);
+        });
+        res.report.nextWeekTodos = mergedTodos;
+        RadarAnalyzer.saveTodos(mergedTodos);
       } else {
         RadarAnalyzer.saveTodos(res.report.nextWeekTodos || []);
       }
@@ -543,6 +790,11 @@
       setTheme(true);
       showView('reportView');
       renderReport(res.report, res.source);
+      if (res.filteredOutRounds > 0) {
+        setTimeout(function () {
+          showToast('已自动过滤 ' + res.filteredOutRounds + ' 条超过 7 天的历史轮次', 'ok');
+        }, 450);
+      }
     }).catch(function (err) {
       if (state.stageTimer) clearInterval(state.stageTimer);
       showView('importView');
@@ -573,9 +825,9 @@
     if (badge) {
       var mode = meta.mode || 'local';
       var label;
-      if (mode === 'llm') label = '🤖 AI 深度扫描';
-      else if (mode === 'local-fallback') label = '⚡ 极速本地解析（AI 失败已自动回退）';
-      else label = '⚡ 极速本地规则引擎';
+      if (mode === 'llm') label = 'BYOK 深度分析';
+      else if (mode === 'local-fallback') label = '本地规则（LLM 失败回退）';
+      else label = '本地规则引擎';
       badge.textContent = label;
       badge.classList.toggle('is-llm', mode === 'llm');
     }
@@ -592,8 +844,9 @@
     var peakItem = null;
     (report.dailyActivity || []).forEach(function (d) { if (d.day === meta.peakDay) peakItem = d; });
     var peakCount = peakItem ? peakItem.count : 0;
+    var segSub = state.segments.length ? ('共 ' + state.segments.length + ' 段投喂') : '已从本地记录恢复';
     var metrics = [
-      { label: '总对话轮次', value: formatNumber(meta.totalRounds), unit: '轮', sub: '共 ' + state.segments.length + ' 段投喂' },
+      { label: '总对话轮次', value: formatNumber(meta.totalRounds), unit: '轮', sub: segSub },
       { label: '总字数', value: formatNumber(meta.totalChars), unit: '字', sub: '含提问与回答' },
       { label: '活跃天数', value: String(meta.activeDays), unit: '天', sub: meta.dateRange },
       { label: '本周最高峰', value: meta.peakDay || '—', unit: '', sub: peakCount + ' 轮 · 聊得最凶', accent: true }
@@ -639,9 +892,9 @@
     }
     listEl.innerHTML = items.map(function (a) {
       return '<li>'
-        + '<div class="card-item-title"><span class="card-badge">✓ 成果</span>' + escapeHtml(a.title || '') + '</div>'
+        + '<div class="card-item-title"><span class="card-badge">DONE</span>' + escapeHtml(a.title || '') + '</div>'
         + (a.detail ? '<div class="card-item-detail">' + escapeHtml(a.detail) + '</div>' : '')
-        + (a.evidence ? '<div class="card-item-foot"><span class="card-evidence">' + escapeHtml('📎 ' + a.evidence) + '</span></div>' : '')
+        + (a.evidence ? '<div class="card-item-foot"><span class="card-evidence">' + escapeHtml(a.evidence) + '</span></div>' : '')
         + '</li>';
     }).join('');
   }
@@ -652,16 +905,16 @@
     if (countEl) countEl.textContent = String(items.length);
     if (!listEl) return;
     if (!items.length) {
-      listEl.innerHTML = '<li><div class="card-item-title"><span class="card-badge">好信号</span>这周所有计划都闭环了 🎉</div></li>';
+      listEl.innerHTML = '<li><div class="card-item-title"><span class="card-badge">CLEAR</span>本周计划均已闭环</div></li>';
       return;
     }
     listEl.innerHTML = items.map(function (u, idx) {
       var btnId = 'resume-btn-una-' + idx;
       return '<li>'
-        + '<div class="card-item-title"><span class="card-badge">⚠ 未闭环</span>' + escapeHtml(u.title || '') + '</div>'
+        + '<div class="card-item-title"><span class="card-badge">PENDING</span>' + escapeHtml(u.title || '') + '</div>'
         + (u.reason ? '<div class="card-item-detail">' + escapeHtml(u.reason) + '</div>' : '')
         + '<div class="card-item-foot">'
-        + '<span class="card-evidence">' + escapeHtml('📎 ' + (u.evidence || '')) + '</span>'
+        + '<span class="card-evidence">' + escapeHtml(u.evidence || '') + '</span>'
         + '<button type="button" class="resume-btn" data-prompt="' + escapeHtml(u.resumePrompt || '') + '" data-idx="' + idx + '">复制续聊指令</button>'
         + '</div></li>';
     }).join('');
@@ -676,17 +929,17 @@
     if (countEl) countEl.textContent = String(items.length);
     if (!listEl) return;
     if (!items.length) {
-      listEl.innerHTML = '<li><div class="card-item-title"><span class="card-badge">✓</span>本周没有重复卡壳的知识盲区</div></li>';
+      listEl.innerHTML = '<li><div class="card-item-title"><span class="card-badge">CLEAR</span>本周未发现重复卡壳的知识盲区</div></li>';
       return;
     }
     listEl.innerHTML = items.map(function (b, idx) {
       return '<li>'
-        + '<div class="card-item-title"><span class="card-badge">🔍 盲区</span>'
+        + '<div class="card-item-title"><span class="card-badge">BLIND SPOT</span>'
         + escapeHtml(b.topic || '')
-        + '<span style="margin-left:auto;font-size:12px;font-weight:600;color:var(--dim)">× ' + (b.frequency || 0) + ' 次</span></div>'
+        + '<span style="margin-left:auto;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--dim)">×' + (b.frequency || 0) + '</span></div>'
         + (b.suggestion ? '<div class="card-item-detail">建议：' + escapeHtml(b.suggestion) + '</div>' : '')
         + '<div class="card-item-foot">'
-        + '<span class="card-evidence">' + escapeHtml('📎 ' + (b.evidence || '')) + '</span>'
+        + '<span class="card-evidence">' + escapeHtml(b.evidence || '') + '</span>'
         + '<button type="button" class="resume-btn" data-prompt="' + escapeHtml(b.resumePrompt || '') + '" data-idx="' + idx + '">复制续聊指令</button>'
         + '</div></li>';
     }).join('');
@@ -788,7 +1041,7 @@
     var text = input.value.trim();
     if (!text) { showToast('先输入一条待办内容'); return; }
     if (!state.todos) state.todos = [];
-    var newTodo = { id: 't' + Date.now(), text: text, done: false, source: 'manual' };
+    var newTodo = { id: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), text: text, done: false, source: 'manual' };
     state.todos.push(newTodo);
     renderTodos(state.todos);
     RadarAnalyzer.saveTodos(state.todos);
@@ -837,7 +1090,7 @@
     });
     md.push('');
     md.push('---');
-    md.push('_本报告由 AI 对话雷达 V1.0 在本地浏览器生成，分析结论仅供参考_');
+    md.push('_本报告由 AI 对话雷达 V1.1 在本地浏览器生成，分析结论仅供参考_');
     return md.join('\n');
   }
 
@@ -917,7 +1170,14 @@
           text: s.text || ''
         };
       });
+      var platformMap = {};
+      state.segments.forEach(function (s) {
+        var p = s.platform || '本地 Agent';
+        platformMap[p] = (platformMap[p] || 0) + 1;
+      });
+      state.agentExport = { segments: state.segments, platformMap: platformMap };
       refreshBasket();
+      renderAgentScanStatus(platformMap);
       refreshTabScanBtn();
       switchTab('agent');
       var summary = data.summary || {};
@@ -956,13 +1216,62 @@
     if (tabAgent) tabAgent.addEventListener('click', function () { switchTab('agent'); });
     if (tabWeb) tabWeb.addEventListener('click', function () { switchTab('web'); });
 
+    // Agent 选择 Chip 切换
+    var agentFilterChips = $('agentFilterChips');
+    if (agentFilterChips) agentFilterChips.addEventListener('click', function (e) {
+      var chip = e.target.closest('.agent-chip');
+      if (!chip || chip.disabled) return;
+      var name = chip.getAttribute('data-agent');
+      if (!name) return;
+      if (state.disabledAgents[name]) delete state.disabledAgents[name];
+      else state.disabledAgents[name] = true;
+      saveDisabledAgents();
+      renderAgentFilterChips();
+    });
+
     // Agent 目录扫描
     var pickDirBtn = $('pickDirBtn');
-    if (pickDirBtn) pickDirBtn.addEventListener('click', pickAgentDirectory);
+    if (pickDirBtn) pickDirBtn.addEventListener('click', function () { pickAgentDirectory(false); });
+    var pickManualDirBtn = $('pickManualDirBtn');
+    if (pickManualDirBtn) pickManualDirBtn.addEventListener('click', function () { pickAgentDirectory(true); });
+    var copyScanCmdBtn = $('copyScanCmdBtn');
+    if (copyScanCmdBtn) copyScanCmdBtn.addEventListener('click', function () {
+      copyToClipboard('python3 scan_agents.py', function (ok) {
+        showToast(ok ? '已复制命令：python3 scan_agents.py（在项目目录运行即可免选目录）' : '复制失败，请手动运行 python3 scan_agents.py', ok ? 'ok' : undefined);
+      });
+    });
     var dirFb = $('dirInputFallback');
     if (dirFb) dirFb.addEventListener('change', function () {
       scanWebkitFiles(dirFb.files);
       dirFb.value = '';
+    });
+
+    var copyCloudPromptBtn = $('copyCloudPromptBtn');
+    if (copyCloudPromptBtn) copyCloudPromptBtn.addEventListener('click', function () {
+      var prompt = [
+        '请帮我整理过去 7 天我们对话过的全部要点，用于我的本地周复盘工具。',
+        '请严格按以下格式输出（不要添加多余寒暄，尽量保留原始日期和关键原话）：',
+        '',
+        'YYYY-MM-DD HH:MM 我: <我当时提的核心问题/想做的计划/遇到的卡点>',
+        'YYYY-MM-DD HH:MM AI: <你的核心结论/是否已完成/下一步建议>',
+        '',
+        '要求：',
+        '1. 重点列出我【已经做完/搞定/提交】的成果（写清具体事项）。',
+        '2. 重点列出我【打算做/纠结/卡住/还没收尾】的未完成事项。',
+        '3. 重点列出我【反复追问 2 次以上】的知识点或卡点。',
+        '4. 如果记不清准确时间，按大概日期输出 YYYY-MM-DD 即可。'
+      ].join('\n');
+      copyToClipboard(prompt, function (ok) {
+        showToast(ok ? '已复制云端采集 Prompt！直接粘给豆包 / Gemini / Kimi / Muse 即可' : '复制失败，请检查剪贴板权限', ok ? 'ok' : undefined);
+      });
+    });
+
+    var copyBookmarkletBtn = $('copyBookmarkletBtn');
+    if (copyBookmarkletBtn) copyBookmarkletBtn.addEventListener('click', function () {
+      var bookmarklet = 'javascript:(function(){try{var d=new Date(),ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),h=location.hostname.replace(/^www\\./,""),t=document.title||h,sel=window.getSelection&&window.getSelection().toString().trim(),els=document.querySelectorAll("[data-message-author-role],article,[class*=message-content],[class*=chat-item],[class*=bubble]"),out=[];if(sel){out.push(ds+" 我: "+sel);}else{var seen=new Set();els.forEach(function(el){var txt=(el.innerText||"").trim();if(!txt||txt.length<4||seen.has(txt))return;seen.add(txt);var r=el.getAttribute("data-message-author-role")||(/user|me|human/i.test(el.className||"")?"user":"ai");out.push(ds+" "+(r==="user"?"我: ":"AI: ")+txt.replace(/\\n{3,}/g,"\\n\\n"));});}if(!out.length){out.push(ds+" 我: "+(document.body.innerText||"").slice(0,12000));}var res="# "+t+" ("+h+")\\n"+out.join("\\n\\n");var ok=function(){alert("已提取 "+out.length+" 段对话到剪贴板！回到 AI 对话雷达直接粘贴即可。");};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(res).then(ok).catch(function(){prompt("请全选复制（Ctrl/Cmd+C）：",res);});}else{prompt("请全选复制（Ctrl/Cmd+C）：",res);}}catch(e){alert("提取失败："+e.message);}})();';
+      copyToClipboard(bookmarklet, function (ok) {
+        showToast(ok ? '已复制网页提取书签！新建浏览器书签粘贴为网址，在任意 AI 对话页点一下即可提取' : '复制失败，请检查剪贴板权限', ok ? 'ok' : undefined);
+      });
     });
 
     // 网页粘贴：加入记录
@@ -1022,15 +1331,45 @@
       toast: $('toast')
     };
 
+    state.disabledAgents = loadDisabledAgents();
     renderPlatformChips();
     bindEvents();
     switchTab('agent');  // 默认选中 Agent 目录扫描 Tab
     refreshBasket();
     refreshTabScanBtn();
     syncAddButton();
+    updateScannerModeUI();
+    probeLocalScanner();
 
-    // autoload（URL ?autoload=xxx）
-    tryAutoload();
+    var hasAutoload = !!(new URLSearchParams(window.location.search)).get('autoload');
+    if (hasAutoload) {
+      tryAutoload();
+      return;
+    }
+    // 刷新页面始终停留在干净的导入封面页；若有历史缓存则展示恢复入口条
+    var savedReport = RadarAnalyzer.loadReport();
+    var lastBar = $('lastReportBar');
+    var lastSum = $('lastReportSummary');
+    var openLastBtn = $('openLastReportBtn');
+    if (savedReport && savedReport.meta && Array.isArray(savedReport.topics) && lastBar) {
+      var savedMeta = savedReport.meta;
+      lastBar.hidden = false;
+      if (lastSum) {
+        lastSum.textContent = (savedMeta.dateRange || '最近一次') + ' · ' + (savedMeta.totalRounds || 0) + ' 轮对话 · 含已勾选与自定义待办';
+      }
+      if (openLastBtn) {
+        openLastBtn.addEventListener('click', function () {
+          var savedTodos = RadarAnalyzer.loadTodos();
+          if (Array.isArray(savedTodos) && savedTodos.length) {
+            savedReport.nextWeekTodos = savedTodos;
+          }
+          state.report = savedReport;
+          setTheme(true);
+          showView('reportView');
+          renderReport(savedReport, savedMeta.mode || 'local');
+        });
+      }
+    }
   }
 
   if (document.readyState === 'loading') {

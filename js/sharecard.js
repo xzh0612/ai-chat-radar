@@ -44,8 +44,8 @@
       bgStripe: '#181C1A',
       panel: '#141816',
       text: '#F5F5F7',
-      muted: '#9CA3AF',
-      dim: '#6B7A73',
+      muted: '#B0B8C2',
+      dim: '#8E9F97',
       green: '#22C55E',
       greenSoft: 'rgba(34,197,94,0.14)',
       accent: '#F0C26D',
@@ -110,16 +110,17 @@
       return w;
     }
 
+    // 先收集全部行（不提前 break），再按 maxLines 截断并正确加省略号
     for (var p = 0; p < paragraphs.length; p++) {
       var para = paragraphs[p];
       if (!para) { lines.push(''); continue; }
 
       var i = 0;
       while (i < para.length) {
-        if (maxLines > 0 && lines.length >= maxLines) break;
+        if (maxLines > 0 && lines.length > maxLines) break;
 
         // 二分查找最佳换行点
-        var best = 0;
+        var best = i;
         var lo = i + 1;
         var hi = para.length;
         while (lo <= hi) {
@@ -139,8 +140,6 @@
         // 英文单词边界修正
         var j = line.length - 1;
         if (j >= 0 && /[A-Za-z]/.test(line[j]) && best < para.length) {
-          var k = best;
-          while (k < para.length && /[A-Za-z0-9]/.test(para[k])) k++;
           var lastSpace = line.lastIndexOf(' ');
           if (lastSpace > Math.floor(line.length * 0.4)) {
             line = line.slice(0, lastSpace);
@@ -152,10 +151,10 @@
         i = best;
         while (i < para.length && para[i] === ' ') i++;
       }
-      if (maxLines > 0 && lines.length >= maxLines) break;
+      if (maxLines > 0 && lines.length > maxLines) break;
     }
 
-    // 省略号处理
+    // 超出最大行数时在末行追加省略号
     if (maxLines > 0 && lines.length > maxLines) {
       lines = lines.slice(0, maxLines);
       var last = lines[lines.length - 1];
@@ -164,13 +163,189 @@
       while (last.length > 1 && estWidth(last) + ew > maxWidth) {
         last = last.slice(0, -1);
       }
-      lines[lines.length - 1] = last + ellipsis;
+      lines[lines.length - 1] = last.replace(/[\s，,；;。]+$/, '') + ellipsis;
     }
 
     return lines;
   }
 
   // ============== 绘制函数 ==============
+
+  function drawStatic(ctx, report, theme) {
+    theme = THEMES[theme] || THEMES.paper;
+    if (!ctx) return;
+
+    // --- 1. 纸感底 + 点阵纹理 ---
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+    ctx.fillStyle = theme.gridDot;
+    for (var dx = 40; dx < LOGICAL_W; dx += 30) {
+      for (var dy = 40; dy < LOGICAL_H; dy += 30) {
+        ctx.fillRect(dx - 0.5, dy - 0.5, 1, 1);
+      }
+    }
+
+    // --- 2. 顶部报头 ---
+    ctx.fillStyle = theme.green;
+    ctx.fillRect(0, 0, LOGICAL_W, 6);
+
+    ctx.font = '700 20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillStyle = theme.text;
+    ctx.textBaseline = 'top';
+    ctx.fillText('AI 对话雷达', 48, 34);
+
+    var dateRange = safeText(report && report.meta && report.meta.dateRange, '');
+    ctx.font = '500 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillStyle = theme.muted;
+    ctx.textAlign = 'right';
+    ctx.fillText('VOL.01  ·  ' + (dateRange || '-'), LOGICAL_W - 48, 37);
+    ctx.textAlign = 'left';
+
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(48, 72);
+    ctx.lineTo(LOGICAL_W - 48, 72);
+    ctx.stroke();
+
+    // --- 3. 一句话本周主题（大衬线标题，自动换行 + 省略号兜底） ---
+    ctx.font = '600 34px "Songti SC", "STSong", "Noto Serif SC", Georgia, "Times New Roman", serif';
+    ctx.fillStyle = theme.text;
+    var headline = safeText(report && report.headline, '本周没有足够的对话可供分析\n把下一周过得更丰盈吧。');
+    var headlineLines = wrapText(ctx, headline, LOGICAL_W - 96, 4);
+    var hy = 104;
+    for (var hi = 0; hi < headlineLines.length; hi++) {
+      ctx.fillText(headlineLines[hi], 48, hy);
+      hy += 48;
+    }
+
+    // 根据标题行数动态微调间距，避免短标题出现底部大块留白
+    var extraGap = Math.max(0, (4 - headlineLines.length) * 14);
+
+    // --- 4. 3 个核心数字（瑞士杂志通栏竖线分隔，告别圆角小盒子） ---
+    var metrics = [
+      { label: '总轮次', value: formatNum(report && report.meta && report.meta.totalRounds || 0), unit: 'ROUNDS' },
+      { label: '已完成', value: formatNum((report && report.achievements || []).length), unit: 'DONE', isGreen: true },
+      { label: '待收尾', value: formatNum((report && report.unfinished || []).length), unit: 'PENDING', accent: true }
+    ];
+    var cardY = hy + 26 + extraGap;
+    var stripH = 112;
+    var colW = Math.floor((LOGICAL_W - 96) / 3);
+
+    // 顶底双细线
+    ctx.strokeStyle = theme.text;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(48, cardY);
+    ctx.lineTo(LOGICAL_W - 48, cardY);
+    ctx.stroke();
+
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(48, cardY + stripH);
+    ctx.lineTo(LOGICAL_W - 48, cardY + stripH);
+    ctx.stroke();
+
+    for (var mi = 0; mi < 3; mi++) {
+      var m = metrics[mi];
+      var cx = 48 + mi * colW;
+      var padX = mi === 0 ? 0 : 22;
+
+      if (mi > 0) {
+        ctx.strokeStyle = theme.line;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, cardY + 14);
+        ctx.lineTo(cx, cardY + stripH - 14);
+        ctx.stroke();
+      }
+
+      ctx.font = '500 12px ui-monospace, Menlo, Consolas, monospace';
+      ctx.fillStyle = theme.dim;
+      ctx.fillText(m.label + '  ·  ' + m.unit, cx + padX, cardY + 18);
+
+      ctx.font = '600 48px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      ctx.fillStyle = m.accent ? theme.danger : (m.isGreen ? theme.green : theme.text);
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(m.value, cx + padX, cardY + stripH - 16);
+      ctx.textBaseline = 'top';
+    }
+    var cardH = stripH;
+
+    // --- 5. Top 3 话题占比条 ---
+    var topics = (report && report.topics || []).slice(0, 3);
+    if (!topics.length) topics = [{ name: '无话题', percent: 0, count: 0 }];
+    var topicY = cardY + cardH + 46 + Math.floor(extraGap * 0.5);
+
+    ctx.font = '700 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillStyle = theme.text;
+    ctx.fillText('TOPIC DISTRIBUTION', 48, topicY);
+    ctx.font = '400 12.5px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillStyle = theme.dim;
+    ctx.fillText('本周高频话题占比', 48, topicY + 22);
+
+    var barAreaW = LOGICAL_W - 48 * 2;
+    var barTop = topicY + 58;
+    var barGap = 28;
+    var barH = 22;
+
+    var colors = [theme.green, theme.accent, theme.muted];
+    for (var ti = 0; ti < topics.length; ti++) {
+      var t = topics[ti];
+      var pct = Math.max(0, Math.min(100, Number(t.percent) || 0));
+      ctx.font = '600 14.5px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = theme.text;
+      ctx.fillText(safeText(t.name, '-').slice(0, 10), 48, barTop);
+
+      ctx.font = '600 13.5px ui-monospace, Menlo, Consolas, monospace';
+      ctx.fillStyle = theme.muted;
+      ctx.textAlign = 'right';
+      ctx.fillText(Math.round(pct) + '%', LOGICAL_W - 48, barTop + 1);
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = theme.bgStripe;
+      roundRect(ctx, 48, barTop + 22, barAreaW, barH, 4);
+      ctx.fill();
+      if (pct > 0) {
+        var fgw = Math.max(8, (pct / 100) * barAreaW);
+        ctx.fillStyle = colors[ti] || theme.green;
+        roundRect(ctx, 48, barTop + 22, fgw, barH, 4);
+        ctx.fill();
+      }
+
+      barTop += 22 + barH + barGap;
+    }
+
+    // --- 6. 活跃天数 + 最高峰 ---
+    var metaLineY = Math.min(barTop + 8, LOGICAL_H - 196);
+    ctx.strokeStyle = theme.line;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(48, metaLineY);
+    ctx.lineTo(LOGICAL_W - 48, metaLineY);
+    ctx.stroke();
+
+    var peakDay = report && report.meta && report.meta.peakDay || '-';
+    var activeDays = report && report.meta && report.meta.activeDays || 0;
+    ctx.font = '500 12.5px ui-monospace, Menlo, Consolas, monospace';
+    ctx.fillStyle = theme.muted;
+    ctx.fillText('ACTIVE ' + activeDays + 'D  ·  PEAK ' + peakDay, 48, metaLineY + 14);
+    ctx.textAlign = 'right';
+    ctx.fillText('AI CHAT RADAR · WEEKLY ISSUE', LOGICAL_W - 48, metaLineY + 14);
+    ctx.textAlign = 'left';
+
+    // --- 7. 底部落款（预留充足底边距，绝不裁切） ---
+    ctx.font = '500 13px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillStyle = theme.muted;
+    ctx.textAlign = 'center';
+    ctx.fillText('本地生成  ·  AI 对话雷达', LOGICAL_W / 2, LOGICAL_H - 58);
+    ctx.font = '400 11.5px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillStyle = theme.dim;
+    ctx.fillText('分析结论仅供参考', LOGICAL_W / 2, LOGICAL_H - 36);
+    ctx.textAlign = 'left';
+  }
 
   /**
    * 核心绘制：把 report 渲染到给定 ctx（逻辑尺寸坐标系 750×1000）
@@ -182,167 +357,10 @@
       if (!ctx) return;
 
       ctx.save();
-
-    // --- 1. 纸感底 + 淡竖条纹 ---
-    ctx.fillStyle = theme.bg;
-    ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
-
-    // 24 列淡网格暗示：低透明度点阵
-    ctx.fillStyle = theme.gridDot;
-    for (var dx = 40; dx < LOGICAL_W; dx += 30) {
-      for (var dy = 40; dy < LOGICAL_H; dy += 30) {
-        ctx.fillRect(dx - 0.5, dy - 0.5, 1, 1);
-      }
-    }
-
-    // --- 2. 顶部报头 ---
-    // 顶部窄彩条（雷达绿）
-    ctx.fillStyle = theme.green;
-    ctx.fillRect(0, 0, LOGICAL_W, 6);
-
-    // 左侧栏目名
-    ctx.font = '700 20px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-    ctx.fillStyle = theme.text;
-    ctx.textBaseline = 'top';
-    ctx.fillText('AI 对话雷达', 48, 32);
-
-    // 右侧周次日期（小字体等宽）
-    var dateRange = safeText(report && report.meta && report.meta.dateRange, '');
-    ctx.font = '500 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-    ctx.fillStyle = theme.muted;
-    ctx.textAlign = 'right';
-    ctx.fillText('VOL.01  ·  ' + (dateRange || '-'), LOGICAL_W - 48, 36);
-    ctx.textAlign = 'left';
-
-    // 分隔线
-    ctx.strokeStyle = theme.line;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(48, 68);
-    ctx.lineTo(LOGICAL_W - 48, 68);
-    ctx.stroke();
-
-    // --- 3. 一句话本周主题（大衬线标题，自动换行） ---
-    ctx.font = '600 34px "Songti SC", "STSong", "Noto Serif SC", Georgia, "Times New Roman", serif';
-    ctx.fillStyle = theme.text;
-    var headline = safeText(report && report.headline, '本周没有足够的对话可供分析\n把下一周过得更丰盈吧。');
-    var headlineLines = wrapText(ctx, headline, LOGICAL_W - 96, 4);
-    var hy = 96;
-    for (var hi = 0; hi < headlineLines.length; hi++) {
-      ctx.fillText(headlineLines[hi], 48, hy);
-      hy += 46;
-    }
-
-    // --- 4. 3 个核心数字卡（等宽 + tabular-nums） ---
-    var metrics = [
-      { label: '总轮次', value: formatNum(report && report.meta && report.meta.totalRounds || 0), unit: 'Rounds' },
-      { label: '本周搞定', value: formatNum((report && report.achievements || []).length), unit: 'Done' },
-      { label: '未闭环打捞', value: formatNum((report && report.unfinished || []).length), unit: 'Pending', accent: true }
-    ];
-    var cardY = hy + 16;
-    var cardGap = 12;
-    var cardW = Math.floor((LOGICAL_W - 48 * 2 - cardGap * 2) / 3);
-    var cardH = 110;
-    for (var mi = 0; mi < 3; mi++) {
-      var m = metrics[mi];
-      var cx = 48 + mi * (cardW + cardGap);
-      var cy = cardY;
-      // 卡片底色
-      ctx.fillStyle = theme.panel;
-      roundRect(ctx, cx, cy, cardW, cardH, 12);
-      ctx.fill();
-      // 顶边细线（成果绿 / 警示红 / 默认）
-      ctx.fillStyle = m.accent ? theme.danger : (mi === 1 ? theme.green : theme.line);
-      ctx.fillRect(cx, cy, cardW, 2);
-
-      // 小标签
-      ctx.font = '500 12px ui-monospace, Menlo, Consolas, monospace';
-      ctx.fillStyle = theme.dim;
-      ctx.fillText(m.label, cx + 14, cy + 14);
-
-      // 大数字（tabular-nums 靠 Canvas textBaseline=middle 垂直居中）
-      ctx.font = '700 38px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-      ctx.fillStyle = m.accent ? theme.danger : theme.text;
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(m.value, cx + 14, cy + 80);
-      ctx.textBaseline = 'top';
-
-      // 右下单位
-      ctx.font = '500 11px ui-monospace, Menlo, Consolas, monospace';
-      ctx.fillStyle = theme.dim;
-      ctx.textAlign = 'right';
-      ctx.fillText(m.unit, cx + cardW - 14, cy + cardH - 18);
-      ctx.textAlign = 'left';
-    }
-
-    // --- 5. Top 3 话题占比条 ---
-    var topics = (report && report.topics || []).slice(0, 3);
-    if (!topics.length) topics = [{ name: '无话题', percent: 0, count: 0 }];
-    var topicY = cardY + cardH + 32;
-
-    ctx.font = '600 15px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillStyle = theme.text;
-    ctx.fillText('TOPIC DISTRIBUTION', 48, topicY - 20);
-    ctx.font = '400 12px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillStyle = theme.dim;
-    ctx.fillText('本周高频话题占比', 48, topicY);
-
-    var barAreaW = LOGICAL_W - 48 * 2;
-    var barTop = topicY + 18;
-    var barGap = 22;
-    var barH = 28;
-
-    var colors = [theme.green, theme.accent, theme.muted];
-    for (var ti = 0; ti < topics.length; ti++) {
-      var t = topics[ti];
-      var pct = Math.max(0.5, Number(t.percent) || 0);
-      // 标签
-      ctx.font = '600 14px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillStyle = theme.text;
-      ctx.fillText(safeText(t.name, '-').slice(0, 8), 48, barTop + 1);
-      // 百分比右对齐
-      ctx.font = '600 13px ui-monospace, Menlo, Consolas, monospace';
-      ctx.fillStyle = theme.muted;
-      ctx.textAlign = 'right';
-      ctx.fillText(Math.round(pct) + '%', LOGICAL_W - 48, barTop + 1);
-      ctx.textAlign = 'left';
-
-      // 背景条
-      ctx.fillStyle = theme.bgStripe;
-      roundRect(ctx, 48, barTop + 18, barAreaW, barH, 14);
-      ctx.fill();
-      // 前景条
-      var fgw = Math.max(10, (pct / 100) * barAreaW);
-      ctx.fillStyle = colors[ti] || theme.green;
-      roundRect(ctx, 48, barTop + 18, fgw, barH, 14);
-      ctx.fill();
-
-      barTop += barH + barGap;
-    }
-
-    // --- 6. 活跃天数 + 最高峰（小字） ---
-    var footY = barTop + 8;
-    ctx.font = '400 12px ui-monospace, Menlo, Consolas, monospace';
-    ctx.fillStyle = theme.dim;
-    var peakDay = report && report.meta && report.meta.peakDay || '-';
-    var activeDays = report && report.meta && report.meta.activeDays || 0;
-    ctx.fillText('ACTIVE ' + activeDays + 'D  ·  PEAK ' + peakDay, 48, footY);
-
-    // --- 7. 底部极简雷达 Logo + 落款 ---
-    drawRadarLogo(ctx, LOGICAL_W / 2, LOGICAL_H - 92, 52, theme);
-
-    ctx.font = '500 13px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillStyle = theme.muted;
-    ctx.textAlign = 'center';
-    ctx.fillText('本地生成  ·  AI 对话雷达', LOGICAL_W / 2, LOGICAL_H - 28);
-    ctx.font = '400 11px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillStyle = theme.dim;
-    ctx.fillText('分析结论仅供参考', LOGICAL_W / 2, LOGICAL_H - 8);
-    ctx.textAlign = 'left';
-
+      drawStatic(ctx, report, theme.name);
+      drawRadarLogo(ctx, LOGICAL_W / 2, LOGICAL_H - 118, 44, theme);
       ctx.restore();
     } catch (err) {
-      // 极端输入兜底：画一张占位卡片，仍保证不崩溃
       try { ctx.restore(); } catch (e) {}
       try {
         ctx.fillStyle = (THEMES[theme] || THEMES.paper).bg;
@@ -413,9 +431,31 @@
   var modal = null;
   var previewCanvas = null;
   var previewCtx = null;
+  var staticCache = null;
   var currentTheme = 'paper';
   var currentReport = null;
   var animHandle = null;
+  var lastFrameTs = 0;
+
+  function onGlobalKeydown(e) {
+    if (e.key === 'Escape' && modal && modal.classList.contains('open')) closeModal();
+  }
+
+  function rebuildStaticCache() {
+    if (!currentReport) return;
+    if (!staticCache) {
+      staticCache = document.createElement('canvas');
+      staticCache.width = LOGICAL_W;
+      staticCache.height = LOGICAL_H;
+    }
+    var sctx = staticCache.getContext('2d');
+    sctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+    try {
+      drawStatic(sctx, currentReport, currentTheme);
+    } catch (e) {
+      staticCache = null;
+    }
+  }
 
   function buildModal() {
     modal = document.createElement('div');
@@ -444,15 +484,11 @@
     previewCanvas = modal.querySelector('.share-card-canvas');
     previewCtx = previewCanvas.getContext('2d');
 
-    // 事件绑定
     modal.querySelector('.close-btn').addEventListener('click', closeModal);
     modal.querySelector('.share-card-backdrop').addEventListener('click', closeModal);
     modal.querySelector('.download-btn').addEventListener('click', handleDownload);
     modal.addEventListener('dblclick', function (e) {
       if (e.target.closest('.share-card-canvas-box')) handleDownload();
-    });
-    modal.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeModal();
     });
     modal.querySelectorAll('.theme-toggle').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -461,13 +497,23 @@
     });
   }
 
+  function renderPreviewFrame() {
+    if (!previewCtx || !currentReport) return;
+    if (staticCache) {
+      previewCtx.drawImage(staticCache, 0, 0);
+      drawRadarLogo(previewCtx, LOGICAL_W / 2, LOGICAL_H - 118, 44, THEMES[currentTheme] || THEMES.paper);
+    } else {
+      draw(previewCtx, currentReport, currentTheme);
+    }
+  }
+
   function openModal(report) {
     currentReport = report;
     if (!modal) buildModal();
     modal.classList.add('open');
     document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onGlobalKeydown);
     switchTheme(currentTheme);
-    // 启动 logo 动画（持续重绘扫频角度）
     startLogoAnimation();
   }
 
@@ -475,6 +521,7 @@
     if (!modal) return;
     modal.classList.remove('open');
     document.body.style.overflow = '';
+    document.removeEventListener('keydown', onGlobalKeydown);
     stopLogoAnimation();
   }
 
@@ -482,20 +529,22 @@
     currentTheme = (themeName === 'ink') ? 'ink' : 'paper';
     if (!modal) return;
     modal.setAttribute('data-theme', currentTheme);
-    // 重绘
-    if (previewCtx && currentReport) {
-      draw(previewCtx, currentReport, currentTheme);
-    }
+    rebuildStaticCache();
+    renderPreviewFrame();
   }
 
   function startLogoAnimation() {
     stopLogoAnimation();
-    function tick() {
+    lastFrameTs = 0;
+    function tick(ts) {
       if (!modal || !modal.classList.contains('open')) return;
-      if (previewCtx && currentReport) draw(previewCtx, currentReport, currentTheme);
+      if (!lastFrameTs || ts - lastFrameTs >= 33) {
+        lastFrameTs = ts;
+        renderPreviewFrame();
+      }
       animHandle = requestAnimationFrame(tick);
     }
-    tick();
+    animHandle = requestAnimationFrame(tick);
   }
 
   function stopLogoAnimation() {
