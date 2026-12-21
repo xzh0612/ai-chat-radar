@@ -742,6 +742,11 @@ def main():
         def log_message(self, fmt, *args):
             pass  # 静默访问日志
 
+        def end_headers(self):
+            # 防止本地开发/演示时浏览器缓存旧版 CSS/JS
+            self.send_header("Cache-Control", "no-store, must-revalidate")
+            super().end_headers()
+
         def _is_same_origin(self):
             req_host = (self.headers.get("Host") or "").lower()
             if req_host not in allowed_hosts:

@@ -179,30 +179,57 @@
     var row = $('agentFilterRow');
     var wrap = $('agentFilterChips');
     var meta = $('agentFilterMeta');
+    var counter = $('deckCounter');
+    var devMeta = $('deskDeviceMeta');
     if (!row || !wrap) return;
+    row.hidden = false;
+
+    // 静态预览模式（如 TRAE Preview / 双击 HTML）也渲染 6 颗待机实体键帽，保持 AI Deck 完整性
     if (!state.localScanner || !state.detectedAgents.length) {
-      row.hidden = true;
+      var standbyNames = ['WorkBuddy', 'Antigravity', 'TRAE CN', 'Codex', 'Claude Code', 'Gemini'];
+      if (meta) meta.textContent = state.localScanner ? '检测中…' : '待机预览 · 6';
+      if (counter) counter.textContent = 'RD-06';
+      if (devMeta) devMeta.textContent = 'DEVICE: STATIC · MODE: STANDBY · © AI 对话雷达';
+      wrap.innerHTML = standbyNames.map(function (name) {
+        return '<button type="button" class="agent-chip is-standby" disabled title="运行 python3 scan_agents.py 或双击 一键扫描.command 后自动激活">'
+          + '<span class="keycap-top"><i class="keycap-led" aria-hidden="true"></i><span class="agent-chip-count">—</span></span>'
+          + '<span class="agent-chip-name">' + escapeHtml(name) + '</span>'
+          + '</button>';
+      }).join('');
+      var privNoteIdle = $('privateAppsNote');
+      if (privNoteIdle) {
+        privNoteIdle.hidden = false;
+        privNoteIdle.textContent = '豆包 / Muse / Gemini 桌面版为私有加密，请切至「网页粘贴」导入';
+      }
       return;
     }
-    row.hidden = false;
+
     var activeAgents = state.detectedAgents.filter(function (a) { return a.fileCount > 0; });
     var selectedNames = getSelectedAgentNames();
     var selectedFiles = state.detectedAgents.reduce(function (s, a) {
       return s + (a.fileCount > 0 && !state.disabledAgents[a.name] ? a.fileCount : 0);
     }, 0);
     if (meta) {
-      meta.textContent = '已选 ' + selectedNames.length + '/' + activeAgents.length + ' · ' + selectedFiles + ' 个文件';
+      meta.textContent = '已选 ' + selectedNames.length + '/' + activeAgents.length + ' · ' + selectedFiles + ' 文件';
     }
-    wrap.innerHTML = state.detectedAgents.map(function (a) {
+    if (counter) {
+      counter.textContent = String(selectedFiles).padStart(3, '0');
+    }
+    if (devMeta) {
+      devMeta.textContent = 'DEVICE: LOCALHOST · SYNC: READY · © AI 对话雷达';
+    }
+    wrap.innerHTML = state.detectedAgents.slice(0, 9).map(function (a) {
       var hasFiles = a.fileCount > 0;
       var selected = hasFiles && !state.disabledAgents[a.name];
-      return '<button type="button" class="agent-chip' + (selected ? ' is-selected' : '') + '"'
+      return '<button type="button" class="agent-chip' + (selected ? ' is-selected' : '') + (hasFiles ? '' : ' is-empty') + '"'
         + ' data-agent="' + escapeHtml(a.name) + '"'
         + (hasFiles ? '' : ' disabled title="近 7 天未检测到可解析的对话文件"')
         + ' aria-pressed="' + selected + '">'
-        + '<span class="agent-chip-check">' + (selected ? '✓' : '') + '</span>'
-        + '<span>' + escapeHtml(a.name) + '</span>'
-        + '<span class="agent-chip-count">' + (hasFiles ? a.fileCount : '无记录') + '</span>'
+        + '<span class="keycap-top">'
+        + '<i class="keycap-led" aria-hidden="true"></i>'
+        + '<span class="agent-chip-count">' + (hasFiles ? a.fileCount : '0') + '</span>'
+        + '</span>'
+        + '<span class="agent-chip-name">' + escapeHtml(a.name) + '</span>'
         + '</button>';
     }).join('');
 
@@ -215,12 +242,14 @@
     if (privNote) {
       if (state.privateApps && state.privateApps.length) {
         privNote.hidden = false;
-        privNote.innerHTML = '<b>另检测到以下活跃 AI 应用</b>（数据为私有数据库/二进制，暂不支持直扫，可导出文本后切到「手动粘贴」）：'
+        privNote.innerHTML = '另检测到 '
           + state.privateApps.map(function (pa) {
             return '<span class="private-app-tag" title="' + escapeHtml(pa.reason) + '">' + escapeHtml(pa.name) + '</span>';
-          }).join('');
+          }).join(' / ')
+          + ' 为私有加密存储，请切至「网页粘贴」导入';
       } else {
-        privNote.hidden = true;
+        privNote.hidden = false;
+        privNote.textContent = '豆包 / Muse / Gemini 桌面版为私有加密，请切至「网页粘贴」导入';
       }
     }
   }
@@ -836,28 +865,57 @@
     var dr = $('reportDateRange');
     if (dr) dr.textContent = meta.dateRange || '';
 
-    // headline
+    // headline（对末尾关键短语加手绘红笔校对圈，匹配铅印周刊视觉）
     var hl = $('reportHeadline');
-    if (hl) hl.textContent = report.headline || '';
+    if (hl) {
+      var rawHl = String(report.headline || '').trim();
+      var loopSvg = '<svg class="proof-loop" viewBox="0 0 220 68" preserveAspectRatio="none" aria-hidden="true">'
+        + '<path d="M22 14 C72 2 178 4 206 24 C222 36 202 58 140 62 C68 66 10 54 10 34 C10 18 52 8 118 11" '
+        + 'fill="none" stroke="#DC2626" stroke-width="2.4" stroke-linecap="round" stroke-opacity="0.9"/>'
+        + '<path d="M28 52 C86 64 168 60 202 42" fill="none" stroke="#DC2626" stroke-width="1.3" stroke-linecap="round" stroke-opacity="0.5"/>'
+        + '</svg>';
+      var mHl = rawHl.match(/^(.*?)(还没收尾|未闭环|没做完|待收尾|悬而未决|仍未完成|待办清单|未完成)([。！!？?]*)$/);
+      if (!mHl) mHl = rawHl.match(/^(.*)(暂时搁置|反复纠结)([\s\S]*)$/);
+      if (!mHl) mHl = rawHl.match(/^(.*?)(\d+\s*件[^，。！？]{1,6})([。！!？?]*)$/);
+      if (mHl) {
+        hl.innerHTML = escapeHtml(mHl[1])
+          + '<span class="proof-circle">' + escapeHtml(mHl[2]) + loopSvg + '<sup class="proof-star" aria-hidden="true">*</sup></span>'
+          + escapeHtml(mHl[3] || '');
+      } else {
+        hl.textContent = rawHl;
+      }
+    }
 
-    // metrics
+    // 期号：基于报告日期推算周数
+    var issueNoEl = $('issueNo');
+    if (issueNoEl) {
+      var dm = String(meta.dateRange || '').match(/(\d{4})\.(\d{2})\.(\d{2})/);
+      if (dm) {
+        var dObj = new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]));
+        var jan1 = new Date(Number(dm[1]), 0, 1);
+        var wk = Math.ceil((((dObj - jan1) / 86400000) + jan1.getDay() + 1) / 7);
+        issueNoEl.textContent = 'NO. ' + wk;
+      }
+    }
+
+    // metrics（4 列报刊数字带：总轮次 / 活跃天数 / 已完成绿 / 待闭环红）
     var peakItem = null;
     (report.dailyActivity || []).forEach(function (d) { if (d.day === meta.peakDay) peakItem = d; });
     var peakCount = peakItem ? peakItem.count : 0;
-    var segSub = state.segments.length ? ('共 ' + state.segments.length + ' 段投喂') : '已从本地记录恢复';
+    var achLen = (report.achievements || []).length;
+    var unaLen = (report.unfinished || []).length;
     var metrics = [
-      { label: '总对话轮次', value: formatNumber(meta.totalRounds), unit: '轮', sub: segSub },
-      { label: '总字数', value: formatNumber(meta.totalChars), unit: '字', sub: '含提问与回答' },
-      { label: '活跃天数', value: String(meta.activeDays), unit: '天', sub: meta.dateRange },
-      { label: '本周最高峰', value: meta.peakDay || '—', unit: '', sub: peakCount + ' 轮 · 聊得最凶', accent: true }
+      { label: '轮对话', value: formatNumber(meta.totalRounds), sub: '共 ' + formatNumber(meta.totalChars) + ' 字 · 含问答' },
+      { label: '天活跃', value: String(meta.activeDays), sub: (meta.peakDay ? (meta.peakDay + '最高峰 ' + peakCount + ' 轮') : (meta.dateRange || '')) },
+      { label: '项已完成', value: String(achLen), sub: '核心产出已确认闭环', tone: 'is-green' },
+      { label: '项待闭环', value: String(unaLen), sub: '遗留线索待跟进', tone: 'is-red' }
     ];
     var mg = $('reportMetrics');
     if (mg) {
       mg.innerHTML = metrics.map(function (m) {
-        return '<div class="metric-card">'
-          + '<div class="metric-label">' + escapeHtml(m.label) + '</div>'
-          + '<div class="metric-value' + (m.accent ? ' is-accent' : '') + '">' + escapeHtml(m.value)
-          + (m.unit ? '<span class="unit">' + escapeHtml(m.unit) + '</span>' : '') + '</div>'
+        return '<div class="metric-card ' + (m.tone || '') + '">'
+          + '<div class="metric-value">' + escapeHtml(m.value)
+          + '<span class="unit">' + escapeHtml(m.label) + '</span></div>'
           + '<div class="metric-sub">' + escapeHtml(m.sub) + '</div>'
           + '</div>';
       }).join('');
@@ -887,14 +945,17 @@
     if (countEl) countEl.textContent = String(items.length);
     if (!listEl) return;
     if (!items.length) {
-      listEl.innerHTML = '<li><div class="card-item-title">这周还没闭环的产出</div><div class="card-item-detail">继续聊、继续做，下一周再见分晓。</div></li>';
+      listEl.innerHTML = '<li class="ach-empty">这周还没闭环的产出，继续聊、继续做，下一周再见分晓。</li>';
       return;
     }
-    listEl.innerHTML = items.map(function (a) {
-      return '<li>'
-        + '<div class="card-item-title"><span class="card-badge">DONE</span>' + escapeHtml(a.title || '') + '</div>'
-        + (a.detail ? '<div class="card-item-detail">' + escapeHtml(a.detail) + '</div>' : '')
-        + (a.evidence ? '<div class="card-item-foot"><span class="card-evidence">' + escapeHtml(a.evidence) + '</span></div>' : '')
+    listEl.innerHTML = items.map(function (a, idx) {
+      return '<li class="ach-row">'
+        + '<span class="ach-idx">' + (idx + 1) + '.</span>'
+        + '<div class="ach-body">'
+        + '<div class="ach-title">' + escapeHtml(a.title || '') + '</div>'
+        + (a.detail ? '<div class="ach-detail">' + escapeHtml(a.detail) + '</div>' : '')
+        + '</div>'
+        + (a.evidence ? '<span class="ach-ev">' + escapeHtml(a.evidence) + '</span>' : '')
         + '</li>';
     }).join('');
   }
@@ -905,18 +966,20 @@
     if (countEl) countEl.textContent = String(items.length);
     if (!listEl) return;
     if (!items.length) {
-      listEl.innerHTML = '<li><div class="card-item-title"><span class="card-badge">CLEAR</span>本周计划均已闭环</div></li>';
+      listEl.innerHTML = '<li class="una-empty"><span class="stamp-ok">已全部闭环</span> 本周计划均已收尾</li>';
       return;
     }
     listEl.innerHTML = items.map(function (u, idx) {
-      var btnId = 'resume-btn-una-' + idx;
-      return '<li>'
-        + '<div class="card-item-title"><span class="card-badge">PENDING</span>' + escapeHtml(u.title || '') + '</div>'
-        + (u.reason ? '<div class="card-item-detail">' + escapeHtml(u.reason) + '</div>' : '')
-        + '<div class="card-item-foot">'
-        + '<span class="card-evidence">' + escapeHtml(u.evidence || '') + '</span>'
-        + '<button type="button" class="resume-btn" data-prompt="' + escapeHtml(u.resumePrompt || '') + '" data-idx="' + idx + '">复制续聊指令</button>'
-        + '</div></li>';
+      return '<li class="una-row">'
+        + '<div class="una-head">'
+        + '<span class="una-title">' + escapeHtml(u.title || '') + '</span>'
+        + '<span class="stamp-pending">[未完成]</span>'
+        + '</div>'
+        + '<div class="una-evidence-clip">'
+        + (u.evidence ? escapeHtml(u.evidence) : escapeHtml(u.reason || '检测到未完结线索'))
+        + '</div>'
+        + '<button type="button" class="resume-btn" data-prompt="' + escapeHtml(u.resumePrompt || '') + '" data-idx="' + idx + '">[复制续聊指令]</button>'
+        + '</li>';
     }).join('');
     listEl.querySelectorAll('.resume-btn').forEach(function (btn) {
       btn.addEventListener('click', handleResumeCopy);
@@ -929,18 +992,22 @@
     if (countEl) countEl.textContent = String(items.length);
     if (!listEl) return;
     if (!items.length) {
-      listEl.innerHTML = '<li><div class="card-item-title"><span class="card-badge">CLEAR</span>本周未发现重复卡壳的知识盲区</div></li>';
+      listEl.innerHTML = '<li class="blind-card">本周未发现重复卡壳的知识盲区</li>';
       return;
     }
+    var circles = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
     listEl.innerHTML = items.map(function (b, idx) {
-      return '<li>'
-        + '<div class="card-item-title"><span class="card-badge">BLIND SPOT</span>'
-        + escapeHtml(b.topic || '')
-        + '<span style="margin-left:auto;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--dim)">×' + (b.frequency || 0) + '</span></div>'
-        + (b.suggestion ? '<div class="card-item-detail">建议：' + escapeHtml(b.suggestion) + '</div>' : '')
-        + '<div class="card-item-foot">'
-        + '<span class="card-evidence">' + escapeHtml(b.evidence || '') + '</span>'
-        + '<button type="button" class="resume-btn" data-prompt="' + escapeHtml(b.resumePrompt || '') + '" data-idx="' + idx + '">复制续聊指令</button>'
+      var mark = circles[idx] || (idx + 1) + '.';
+      return '<li class="blind-card">'
+        + '<div class="blind-title">'
+        + '<span class="blind-num">' + mark + '</span>'
+        + '<span>' + escapeHtml(b.topic || '') + '</span>'
+        + '<span class="blind-freq">×' + (b.frequency || 0) + '</span>'
+        + '</div>'
+        + (b.suggestion ? '<p class="blind-detail">' + escapeHtml(b.suggestion) + '</p>' : '')
+        + '<div class="blind-foot">'
+        + (b.evidence ? '<span class="blind-ev">' + escapeHtml(b.evidence) + '</span>' : '<span></span>')
+        + '<button type="button" class="resume-btn is-mini" data-prompt="' + escapeHtml(b.resumePrompt || '') + '" data-idx="' + idx + '">续聊指令</button>'
         + '</div></li>';
     }).join('');
     listEl.querySelectorAll('.resume-btn').forEach(function (btn) {
@@ -954,7 +1021,14 @@
     state.todos = todos.slice();
     listEl.innerHTML = state.todos.map(function (t, i) {
       return '<li data-idx="' + i + '" class="' + (t.done ? 'is-done' : '') + '">'
+        + '<label class="todo-check-wrap">'
         + '<input type="checkbox" data-idx="' + i + '"' + (t.done ? ' checked' : '') + '>'
+        + '<span class="todo-box" aria-hidden="true">'
+        + '<svg viewBox="0 0 18 18" width="14" height="14" fill="none">'
+        + '<path d="M2.5 9.5L7 14L15.5 3.5" stroke="#15803D" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>'
+        + '</svg>'
+        + '</span>'
+        + '</label>'
         + '<span class="todo-text">' + escapeHtml(t.text) + '</span>'
         + '<button type="button" class="icon-btn delete-btn todo-delete" data-idx="' + i + '" title="删除这条" aria-label="删除这条">×</button>'
         + '</li>';
@@ -968,7 +1042,7 @@
     });
     listEl.querySelectorAll('li').forEach(function (li) {
       li.addEventListener('click', function (e) {
-        if (e.target.tagName === 'INPUT' || e.target.classList.contains('todo-delete')) return;
+        if (e.target.closest('input') || e.target.closest('label') || e.target.classList.contains('todo-delete')) return;
         var cb = li.querySelector('input[type="checkbox"]');
         if (cb) cb.click();
       });
@@ -989,7 +1063,7 @@
         btn.classList.add('is-done');
         showToast('续聊指令已复制，直接粘贴给 AI 就能接着干', 'ok');
         setTimeout(function () {
-          btn.textContent = '复制续聊指令';
+          btn.textContent = btn.classList.contains('is-mini') ? '续聊指令' : '[复制续聊指令]';
           btn.classList.remove('is-done');
         }, 1800);
       } else {

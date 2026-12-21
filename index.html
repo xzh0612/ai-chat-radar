@@ -8,54 +8,51 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="theme-dark">
-  <div class="radar-bg" aria-hidden="true"></div>
 
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-logo" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
-          <circle cx="16" cy="16" r="12.5" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.2"/>
-          <circle cx="16" cy="16" r="6.5" stroke="currentColor" stroke-opacity="0.22" stroke-width="1"/>
-          <line x1="16" y1="16" x2="25" y2="7" stroke="#22C55E" stroke-width="1.5" stroke-linecap="round"/>
-          <circle cx="16" cy="16" r="1.8" fill="#22C55E"/>
-        </svg>
-      </span>
-      <div class="brand-text">
-        <h1>AI 对话雷达</h1>
-        <span class="brand-meta">WEEKLY REVIEW · V1.1</span>
+  <!-- ============ 顶栏：暖米白点阵桌面（导入/扫描）/ 报刊页眉（周刊） ============ -->
+  <header class="topbar" id="appTopbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+            <circle cx="18" cy="18" r="14.5" stroke="currentColor" stroke-width="1.4"/>
+            <circle cx="18" cy="18" r="9.5" stroke="currentColor" stroke-opacity="0.45" stroke-width="1"/>
+            <circle cx="18" cy="18" r="4.5" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+            <line x1="18" y1="2" x2="18" y2="34" stroke="currentColor" stroke-opacity="0.22" stroke-width="0.9"/>
+            <line x1="2" y1="18" x2="34" y2="18" stroke="currentColor" stroke-opacity="0.22" stroke-width="0.9"/>
+            <line x1="18" y1="18" x2="28" y2="8" stroke="#15803D" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="18" cy="18" r="2" fill="#15803D"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>AI 对话雷达</h1>
+          <span class="brand-meta">MODEL: RD-01 // V1.1</span>
+        </div>
       </div>
-    </div>
-    <div class="privacy-badge" title="所有对话仅在你的浏览器内解析，不经过任何服务器">
-      <span class="privacy-indicator" aria-hidden="true"></span>
-      <span>100% 本地处理 · 不上传数据</span>
+
+      <!-- 居中下划线 Tab（仅导入页显示） -->
+      <nav class="import-tabs top-tabs" id="importTabs" role="tablist" aria-label="导入方式选择">
+        <button type="button" role="tab" id="tabAgent" class="tab-btn active" aria-controls="panelAgent" aria-selected="true">
+          <span>本地扫描</span>
+          <i class="tab-dot" aria-hidden="true"></i>
+        </button>
+        <button type="button" role="tab" id="tabWeb" class="tab-btn" aria-controls="panelWeb" aria-selected="false">
+          <span>网页粘贴</span>
+          <i class="tab-dot" aria-hidden="true"></i>
+        </button>
+      </nav>
+
+      <div class="privacy-badge" title="所有对话仅在你的浏览器内解析，不经过任何服务器">
+        <span class="privacy-indicator" aria-hidden="true"></span>
+        <span>100% 本地</span>
+      </div>
     </div>
   </header>
 
   <main class="container">
 
-    <!-- ============ 导入页（精密仪器暗色封面） ============ -->
+    <!-- ============ 导入页（方案二 A：暖米白点阵桌面 × AI Deck 实体键帽） ============ -->
     <section id="importView" class="import-view">
-
-      <div class="hero">
-        <div class="hero-main">
-          <h2>把一周零散的 AI 对话，<br class="hero-br">冲印成可行动的周刊。</h2>
-          <p class="hero-lead">直扫本机 Agent 会话，或导入网页对话导出包。定位未闭环事项、保留原文证据、一键复制续聊指令。</p>
-        </div>
-        <aside class="hero-index" aria-label="核心能力索引">
-          <div class="hero-index-row">
-            <span class="idx-num">01</span>
-            <span class="idx-txt">只读扫描本机 6+ 款 Agent</span>
-          </div>
-          <div class="hero-index-row">
-            <span class="idx-num">02</span>
-            <span class="idx-txt">打捞未完成事项与高频盲区</span>
-          </div>
-          <div class="hero-index-row">
-            <span class="idx-num">03</span>
-            <span class="idx-txt">导出 Markdown 与杂志分享卡</span>
-          </div>
-        </aside>
-      </div>
 
       <!-- 上次报告恢复条（有缓存时显示，避免刷新直接跳走） -->
       <div id="lastReportBar" class="last-report-bar" hidden>
@@ -63,71 +60,154 @@
           <span class="last-report-tag">SAVED</span>
           <span id="lastReportSummary">上次复盘报告已就绪</span>
         </div>
-        <div class="last-report-actions">
-          <button id="openLastReportBtn" class="text-action-btn" type="button">打开上次报告 →</button>
-        </div>
+        <button id="openLastReportBtn" class="text-action-btn" type="button">打开上次报告 →</button>
       </div>
 
-      <!-- 扁平下划线 Tab 切换 -->
-      <div class="import-tabs" role="tablist" aria-label="导入方式选择">
-        <button type="button" role="tab" id="tabAgent" class="tab-btn active" aria-controls="panelAgent" aria-selected="true">
-          本机 Agent 扫描
-        </button>
-        <button type="button" role="tab" id="tabWeb" class="tab-btn" aria-controls="panelWeb" aria-selected="false">
-          网页粘贴与导出包
-        </button>
-      </div>
+      <!-- Agent 目录扫描面板（左右非对称：左侧大标题与票券 CTA / 右侧 AI Deck 物理模块） -->
+      <div id="panelAgent" class="tab-panel active">
+        <div class="deck-hero">
+          <!-- 左栏：主文案 + 票券式 CTA -->
+          <div class="deck-copy">
+            <h2 class="deck-headline">
+              别让好对话，<br>
+              <span class="marker-wrap">
+                沉在聊天框里
+                <svg class="marker-underline" viewBox="0 0 360 16" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M3 10.5C68 6.8 182 4.2 356 8.2" stroke="#15803D" stroke-width="4.2" stroke-linecap="round" stroke-opacity="0.72"/>
+                  <path d="M12 13C112 10.4 244 8.5 344 10.6" stroke="#15803D" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.45"/>
+                </svg>
+              </span>。
+            </h2>
+            <p class="deck-lead">一键翻阅本机近 7 天 Agent 记录，整理成你的本周行动卡。</p>
 
-      <!-- Agent 目录扫描面板 -->
-      <div id="panelAgent" class="panel feed-panel tab-panel active">
-        <div class="panel-head">
-          <div>
-            <h2 class="panel-title">本机 AI Agent 只读扫描</h2>
-            <p class="panel-sub">自动识别近 7 天会话记录（.jsonl / .json / .md / SQLite 只读库），不修改原文件</p>
-          </div>
-        </div>
-
-        <div id="agentFilterRow" class="agent-filter-row" hidden>
-          <div class="agent-filter-head">
-            <span class="agent-filter-label">已安装并检测到记录的 Agent（默认全选，未勾选不读取内容）</span>
-            <span id="agentFilterMeta" class="agent-filter-meta"></span>
-          </div>
-          <div id="agentFilterChips" class="agent-filter-chips" role="group" aria-label="选择要扫描的 Agent 软件"></div>
-          <div id="privateAppsNote" class="private-apps-note" hidden></div>
-        </div>
-
-        <div class="agent-scan-hero">
-          <div class="agent-scan-btn-wrap">
-            <button id="pickDirBtn" class="btn btn-scan" type="button">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true">
-                <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
-                <path d="M12 12l4.8-4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
-              </svg>
-              <span id="pickDirBtnLabel">一键扫描本地 Agent 目录</span>
-            </button>
-            <div class="agent-secondary-actions">
-              <button id="pickManualDirBtn" class="btn btn-ghost btn-small" type="button" hidden>手动选其他目录</button>
-              <button id="copyScanCmdBtn" class="btn btn-ghost btn-small" type="button" hidden>复制免选命令</button>
+            <div class="deck-cta-row">
+              <button id="pickDirBtn" class="ticket-btn" type="button">
+                <span class="ticket-corners" aria-hidden="true"></span>
+                <span id="pickDirBtnLabel">一键扫描本机 Agent</span>
+              </button>
+              <button id="loadSampleBtn" class="outline-btn" type="button">体验 7 天示例</button>
+              <div class="deck-specs" aria-hidden="true">
+                <span>LOCAL SCANNING ·</span>
+                <span>NO CLOUD UPLOAD ·</span>
+                <span>READ-ONLY ACCESS</span>
+              </div>
             </div>
+
+            <div class="agent-secondary-row">
+              <button id="pickManualDirBtn" class="inline-action-btn" type="button" hidden>手动选其他目录</button>
+              <button id="copyScanCmdBtn" class="inline-action-btn" type="button" hidden>复制免选命令</button>
+              <button id="scanBtnAgent" class="inline-action-btn is-accent" type="button" disabled>分析已选记录 →</button>
+            </div>
+
             <input id="dirInputFallback" type="file" webkitdirectory directory multiple hidden>
+
+            <p id="scannerModeHint" class="scanner-mode-hint">
+              受浏览器安全沙箱限制，纯静态网页不能直接读盘。双击 <code>一键扫描.command</code>（Windows 用 <code>一键扫描.bat</code>）或运行 <code>python3 scan_agents.py</code>，即可免选目录扫描。
+            </p>
+
+            <div id="agentScanStatus" class="agent-scan-status" hidden></div>
           </div>
-          <div class="agent-scan-desc">
-            <p id="scannerModeHint" class="scanner-mode-hint">浏览器沙箱禁止静态网页直接读盘。双击 <code>一键扫描.command</code>（Windows 用 <code>一键扫描.bat</code>）或运行 <code>python3 scan_agents.py</code>，即可免选目录扫描。</p>
-            <p class="scan-paths-line">支持：<code>WorkBuddy</code> / <code>Antigravity</code> / <code>TRAE CN</code> / <code>Codex</code> / <code>Claude Code</code> / <code>Gemini</code> / <code>Ollama</code> / <code>Marvis</code></p>
+
+          <!-- 右栏：实体硬件风 AI Deck 控制台 -->
+          <div class="ai-deck" aria-label="AI Deck 本地 Agent 选择模块">
+            <!-- 四角一字螺丝装饰 -->
+            <span class="deck-screw tl" aria-hidden="true"></span>
+            <span class="deck-screw tr" aria-hidden="true"></span>
+            <span class="deck-screw bl" aria-hidden="true"></span>
+            <span class="deck-screw br" aria-hidden="true"></span>
+
+            <div class="ai-deck-head">
+              <span class="ai-deck-title">
+                <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/>
+                  <line x1="8" y1="8" x2="12" y2="4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+                AI DECK
+              </span>
+              <span class="ai-deck-vents" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </div>
+
+            <!-- 嵌入式模拟雷达刻度盘 -->
+            <div class="radar-bay">
+              <div class="radar-bay-meta">
+                <span></span>
+                <span class="bay-label">RADAR SCANNER<br>AZIMUTH 360°</span>
+              </div>
+              <div class="radar-dial-wrap">
+                <div class="dial-ruler left" aria-hidden="true"></div>
+                <svg class="radar-dial-svg" viewBox="0 0 220 220" aria-hidden="true">
+                  <circle cx="110" cy="110" r="96" fill="#FAF8F3" stroke="#18181B" stroke-width="1.4"/>
+                  <circle cx="110" cy="110" r="88" fill="none" stroke="#18181B" stroke-opacity="0.28" stroke-width="0.9" stroke-dasharray="1.5 5"/>
+                  <circle cx="110" cy="110" r="66" fill="none" stroke="#18181B" stroke-opacity="0.32" stroke-width="0.9"/>
+                  <circle cx="110" cy="110" r="44" fill="none" stroke="#18181B" stroke-opacity="0.32" stroke-width="0.9"/>
+                  <circle cx="110" cy="110" r="22" fill="none" stroke="#18181B" stroke-opacity="0.28" stroke-width="0.9"/>
+                  <line x1="14" y1="110" x2="206" y2="110" stroke="#18181B" stroke-opacity="0.3" stroke-width="0.9"/>
+                  <line x1="110" y1="14" x2="110" y2="206" stroke="#18181B" stroke-opacity="0.3" stroke-width="0.9"/>
+                  <line x1="42" y1="42" x2="178" y2="178" stroke="#18181B" stroke-opacity="0.14" stroke-width="0.8"/>
+                  <line x1="178" y1="42" x2="42" y2="178" stroke="#18181B" stroke-opacity="0.14" stroke-width="0.8"/>
+                  <!-- 3 个待闭环红笔定位十字 -->
+                  <g class="dial-blip" stroke="#DC2626" stroke-width="1.2">
+                    <circle cx="72" cy="138" r="4.5" fill="#DC2626" fill-opacity="0.18"/>
+                    <line x1="65" y1="138" x2="79" y2="138"/>
+                    <line x1="72" y1="131" x2="72" y2="145"/>
+                  </g>
+                  <g class="dial-blip" stroke="#DC2626" stroke-width="1.2">
+                    <circle cx="152" cy="84" r="4" fill="#DC2626" fill-opacity="0.16"/>
+                    <line x1="146" y1="84" x2="158" y2="84"/>
+                    <line x1="152" y1="78" x2="152" y2="90"/>
+                  </g>
+                  <g class="dial-blip" stroke="#DC2626" stroke-width="1.1">
+                    <circle cx="136" cy="150" r="3.5" fill="#DC2626" fill-opacity="0.14"/>
+                    <line x1="131" y1="150" x2="141" y2="150"/>
+                    <line x1="136" y1="145" x2="136" y2="155"/>
+                  </g>
+                  <!-- 扫描指针 -->
+                  <g class="dial-sweep">
+                    <path d="M110,110 L110,18 A92,92 0 0 1 168,38 Z" fill="url(#deckSweepGrad)"/>
+                    <line x1="110" y1="110" x2="174" y2="46" stroke="#18181B" stroke-width="2" stroke-linecap="round"/>
+                  </g>
+                  <circle cx="110" cy="110" r="4.5" fill="#18181B"/>
+                  <circle cx="110" cy="110" r="2" fill="#FAF8F3"/>
+                  <defs>
+                    <linearGradient id="deckSweepGrad" x1="110" y1="110" x2="168" y2="38" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#15803D" stop-opacity="0.22"/>
+                      <stop offset="100%" stop-color="#15803D" stop-opacity="0.02"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <div class="dial-ruler right" aria-hidden="true"></div>
+              </div>
+              <div class="radar-bay-foot">
+                <span class="bay-counter" id="deckCounter">RD-7D</span>
+                <span class="bay-bars" aria-hidden="true">
+                  <i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:7px"></i><i style="height:13px"></i><i style="height:10px"></i><i style="height:15px"></i>
+                </span>
+              </div>
+            </div>
+
+            <!-- 机械键帽区（选择要扫描的 Agent 软件） -->
+            <div id="agentFilterRow" class="agent-filter-row">
+              <div class="agent-filter-head">
+                <span class="agent-filter-label">INPUT SOURCES / SELECT ACTIVE AGENT</span>
+                <span id="agentFilterMeta" class="agent-filter-meta">待连接服务</span>
+              </div>
+              <div id="agentFilterChips" class="agent-filter-chips" role="group" aria-label="选择要扫描的 Agent 软件"></div>
+            </div>
+
+            <span class="deck-edge-note" aria-hidden="true">07D</span>
           </div>
         </div>
 
-        <div id="agentScanStatus" class="agent-scan-status" hidden></div>
-
-        <div class="feed-actions">
-          <button id="loadSampleBtn" class="btn btn-ghost" type="button">载入 7 天示例数据</button>
-          <div class="spacer"></div>
-          <button id="scanBtnAgent" class="btn btn-scan-secondary" type="button" disabled>分析已选记录 →</button>
+        <!-- 底部静音脚注栏 -->
+        <div class="desk-whisper-bar">
+          <div id="privateAppsNote" class="private-apps-note">
+            豆包 / Muse / Gemini 桌面版为私有加密，请切至「网页粘贴」导入
+          </div>
+          <div class="desk-device-meta" id="deskDeviceMeta">DEVICE: LOCALHOST · SYNC: STANDBY · © AI 对话雷达</div>
         </div>
       </div>
 
-      <!-- 网页粘贴面板 -->
+      <!-- 网页粘贴面板（同色系点阵手账纸风格） -->
       <div id="panelWeb" class="panel feed-panel tab-panel" hidden>
         <div class="panel-head">
           <div>
@@ -145,8 +225,8 @@
             <span>没有本地文件时，复制 Prompt 让 AI 总结本周记录，或用免插件书签提取当前网页对话。</span>
           </div>
           <div class="cloud-helper-actions">
-            <button id="copyCloudPromptBtn" class="btn btn-ghost btn-small" type="button">复制云端采集 Prompt</button>
-            <button id="copyBookmarkletBtn" class="btn btn-ghost btn-small" type="button">复制网页提取书签</button>
+            <button id="copyCloudPromptBtn" class="outline-btn btn-small" type="button">复制云端采集 Prompt</button>
+            <button id="copyBookmarkletBtn" class="outline-btn btn-small" type="button">复制网页提取书签</button>
           </div>
         </div>
 
@@ -165,7 +245,7 @@
 
           <div class="composer-actions">
             <span class="input-hint"><kbd>⌘</kbd> / <kbd>Ctrl</kbd> + <kbd>Enter</kbd> 加入记录</span>
-            <button id="addBtn" class="btn btn-primary" type="button" disabled>加入本周记录</button>
+            <button id="addBtn" class="outline-btn btn-ink btn-small" type="button" disabled>加入本周记录</button>
           </div>
         </div>
 
@@ -217,148 +297,161 @@
         </details>
 
         <div class="feed-actions">
-          <button id="loadSampleBtn2" class="btn btn-ghost" type="button">载入 7 天示例数据</button>
-          <button id="clearBtn" class="btn btn-ghost" type="button">清空</button>
+          <button id="loadSampleBtn2" class="outline-btn" type="button">载入 7 天示例数据</button>
+          <button id="clearBtn" class="outline-btn" type="button">清空</button>
           <div class="spacer"></div>
-          <button id="scanBtn" class="btn btn-scan" type="button">生成周复盘 →</button>
+          <button id="scanBtn" class="ticket-btn" type="button">
+            <span class="ticket-corners" aria-hidden="true"></span>
+            <span>生成周复盘 →</span>
+          </button>
         </div>
       </div>
 
     </section>
 
-    <!-- ============ 扫描过渡层 ============ -->
+    <!-- ============ 扫描过渡层（暖米白雷达仪表盘扫频） ============ -->
     <section id="scanningView" class="scanning-view" hidden>
-      <div class="radar-scan">
-        <svg viewBox="0 0 400 400" width="240" height="240" aria-hidden="true">
-          <g class="scan-pulses">
-            <circle cx="200" cy="200" r="160" fill="none" stroke="#22C55E" stroke-opacity="0.14" stroke-width="1"/>
-            <circle cx="200" cy="200" r="115" fill="none" stroke="#22C55E" stroke-opacity="0.2" stroke-width="1"/>
-            <circle cx="200" cy="200" r="70"  fill="none" stroke="#22C55E" stroke-opacity="0.28" stroke-width="1"/>
-          </g>
-          <line x1="200" y1="36"  x2="200" y2="364" stroke="#22C55E" stroke-opacity="0.1" stroke-width="1"/>
-          <line x1="36"  y1="200" x2="364" y2="200" stroke="#22C55E" stroke-opacity="0.1" stroke-width="1"/>
-          <g class="scan-sweep">
-            <path d="M200,200 L200,42 A158,158 0 0 1 258,70 Z" fill="url(#sweepGrad)"/>
-            <line x1="200" y1="200" x2="200" y2="42" stroke="#22C55E" stroke-width="1.6" stroke-linecap="round"/>
-          </g>
-          <circle cx="200" cy="200" r="3" fill="#22C55E"/>
-          <circle cx="200" cy="200" r="3" fill="#22C55E" class="scan-center-ring"/>
-          <defs>
-            <linearGradient id="sweepGrad" x1="200" y1="200" x2="200" y2="42" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#22C55E" stop-opacity="0.45"/>
-              <stop offset="100%" stop-color="#22C55E" stop-opacity="0"/>
-            </linearGradient>
-          </defs>
-        </svg>
-      </div>
-      <div class="scan-text">
-        <div class="scan-stage-dots" aria-hidden="true">
-          <span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+      <div class="scan-instrument">
+        <div class="radar-scan">
+          <svg viewBox="0 0 360 360" width="230" height="230" aria-hidden="true">
+            <circle cx="180" cy="180" r="158" fill="#FAF8F3" stroke="#18181B" stroke-width="1.6"/>
+            <g class="scan-pulses">
+              <circle cx="180" cy="180" r="136" fill="none" stroke="#18181B" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="2 6"/>
+              <circle cx="180" cy="180" r="98" fill="none" stroke="#18181B" stroke-opacity="0.24" stroke-width="1"/>
+              <circle cx="180" cy="180" r="58" fill="none" stroke="#18181B" stroke-opacity="0.26" stroke-width="1"/>
+            </g>
+            <line x1="22" y1="180" x2="338" y2="180" stroke="#18181B" stroke-opacity="0.2" stroke-width="1"/>
+            <line x1="180" y1="22" x2="180" y2="338" stroke="#18181B" stroke-opacity="0.2" stroke-width="1"/>
+            <g class="scan-sweep">
+              <path d="M180,180 L180,26 A154,154 0 0 1 258,48 Z" fill="url(#sweepGradLight)"/>
+              <line x1="180" y1="180" x2="180" y2="26" stroke="#15803D" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <circle cx="122" cy="222" r="5" fill="#DC2626" fill-opacity="0.2" stroke="#DC2626" stroke-width="1.2"/>
+            <circle cx="238" cy="134" r="4.5" fill="#15803D" fill-opacity="0.25" stroke="#15803D" stroke-width="1.2"/>
+            <circle cx="180" cy="180" r="4" fill="#18181B"/>
+            <defs>
+              <linearGradient id="sweepGradLight" x1="180" y1="180" x2="180" y2="26" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#15803D" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#15803D" stop-opacity="0.02"/>
+              </linearGradient>
+            </defs>
+          </svg>
         </div>
-        <p class="scan-stage" id="scanStage">正在切片对话轮次…</p>
-        <p class="scan-sub">全程在本地浏览器完成，不上传任何数据</p>
+        <div class="scan-text">
+          <div class="scan-stage-dots" aria-hidden="true">
+            <span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          </div>
+          <p class="scan-stage" id="scanStage">正在切片对话轮次…</p>
+          <p class="scan-sub">全程在本地浏览器完成，不上传任何数据</p>
+        </div>
       </div>
     </section>
 
-    <!-- ============ 周刊报告页（纸感暖白 Broadsheet） ============ -->
+    <!-- ============ 周刊报告页（V1：独立铅印周刊 × Risograph 双色图） ============ -->
     <section id="reportView" class="report-view" hidden>
 
-      <!-- 期刊工具栏 -->
-      <div class="report-toolbar">
-        <div class="toolbar-left">
-          <span class="engine-badge" id="engineBadge">本地规则引擎</span>
-          <span class="toolbar-sep" aria-hidden="true">·</span>
-          <span class="date-range" id="reportDateRange"></span>
+      <!-- 报纸双线刊头 -->
+      <header class="zine-masthead">
+        <div class="zine-masthead-left">
+          <div class="zine-title-row">
+            <h2 class="zine-name">AI 对话雷达 · 周刊</h2>
+            <span class="issue-stamp" aria-label="期号与日期">
+              <strong id="issueNo">NO. 51</strong>
+              <span id="reportDateRange"></span>
+            </span>
+          </div>
+          <div class="zine-en-sub">
+            <span>STUDENT AI CONVERSATION RADAR · WEEKLY DIGEST</span>
+            <span class="zine-engine-sep">·</span>
+            <span class="engine-badge" id="engineBadge">本地规则引擎</span>
+          </div>
         </div>
-        <div class="toolbar-right">
-          <button id="returnImportBtn" class="btn btn-ghost btn-small" type="button">← 返回重扫</button>
-          <button id="copyMarkdownBtn" class="btn btn-ghost btn-small" type="button">复制 Markdown</button>
-          <button id="shareCardBtn" class="btn btn-primary btn-small" type="button">生成分享卡</button>
+        <div class="zine-masthead-actions">
+          <button id="returnImportBtn" class="zine-btn" type="button">↻ 重扫</button>
+          <button id="copyMarkdownBtn" class="zine-btn" type="button">复制 Markdown</button>
+          <button id="shareCardBtn" class="zine-btn is-ink" type="button">导出分享卡</button>
         </div>
-      </div>
+      </header>
 
-      <!-- 杂志主标题区（无外框，底部粗墨线收口） -->
+      <!-- 主标题（含手绘红笔圈画） -->
       <article class="headline-card">
-        <div class="headline-kicker">WEEKLY ISSUE · 一周复盘</div>
         <h2 id="reportHeadline" class="headline-title"></h2>
       </article>
 
-      <!-- 通栏 4 列关键数字带（细竖线分隔，无盒子套娃） -->
+      <!-- 4 列通栏报刊数字带（竖线分隔，零圆角盒子） -->
       <div class="metric-grid" id="reportMetrics"></div>
 
-      <!-- 双图并列 -->
+      <!-- 双图并列（Risograph 双色印刷感 SVG） -->
       <div class="chart-grid">
         <article class="chart-card">
           <div class="chart-head">
-            <h3>话题分布</h3>
+            <h3>话题分布 · 耗时结构</h3>
             <span class="chart-sub">按有效轮次归类</span>
           </div>
           <div id="topicsChart" class="chart-body"></div>
         </article>
         <article class="chart-card">
           <div class="chart-head">
-            <h3>七日活跃曲线</h3>
-            <span class="chart-sub">标注本周最高峰</span>
+            <h3>对话频次 · 七日波动</h3>
+            <span class="chart-sub">红章标注本周最高峰</span>
           </div>
           <div id="dailyChart" class="chart-body"></div>
         </article>
       </div>
 
-      <!-- 01 本周成果 -->
-      <article class="section-block">
+      <!-- 01 本周已完成 -->
+      <article class="section-block section-ach">
         <div class="section-head">
-          <span class="section-num">01</span>
-          <h3 class="section-title">本周已完成 <b id="achCount">0</b> 项</h3>
+          <h3 class="section-title"><span class="sec-num">01</span> 本周已完成 <b id="achCount">0</b> 项</h3>
           <span class="section-sub">已确认闭环的产出</span>
         </div>
-        <ul id="achList" class="card-list ach-list"></ul>
+        <ul id="achList" class="zine-ach-list"></ul>
       </article>
 
-      <!-- 02 未闭环打捞 -->
+      <!-- 02 未闭环打捞（标志性校对行 + 红色印章 + 象牙便签证据条） -->
       <article class="section-block section-danger">
-        <div class="section-head">
-          <span class="section-num is-danger">02</span>
-          <h3 class="section-title">待收尾 <b id="unaCount">0</b> 项未闭环</h3>
-          <span class="section-sub">附原文锚点与一键续聊指令</span>
+        <div class="section-head has-bracket">
+          <h3 class="section-title">
+            <span class="sec-bracket">
+              <span class="sec-num is-danger">02</span> 未闭环打捞
+            </span>
+          </h3>
+          <span class="section-sub">（检测到 <b id="unaCount">0</b> 项未完结对话线索与搁置任务）</span>
         </div>
-        <ul id="unaList" class="card-list una-list"></ul>
+        <ul id="unaList" class="zine-una-list"></ul>
       </article>
 
-      <!-- 03 高频盲区 -->
-      <article class="section-block">
-        <div class="section-head">
-          <span class="section-num">03</span>
-          <h3 class="section-title">高频盲区 <b id="blindCount">0</b> 处</h3>
-          <span class="section-sub">重复追问或多次卡壳的主题</span>
-        </div>
-        <ul id="blindList" class="card-list blind-list"></ul>
-      </article>
+      <!-- 下半双栏：03 高频盲区 | 04 下周行动清单 -->
+      <div class="zine-lower-split">
+        <article class="section-block section-blind">
+          <div class="section-head">
+            <h3 class="section-title"><span class="sec-num">03</span> 高频盲区 <b id="blindCount">0</b> 处</h3>
+          </div>
+          <ul id="blindList" class="zine-blind-list"></ul>
+        </article>
 
-      <!-- 04 下周行动待办 -->
-      <article class="section-block">
-        <div class="section-head">
-          <span class="section-num">04</span>
-          <h3 class="section-title">下周行动清单</h3>
-          <span class="section-sub">可勾选划掉，状态本地自动保存</span>
-        </div>
-        <ul id="todoList" class="todo-list"></ul>
-        <div class="todo-add-row">
-          <input id="newTodoInput" class="todo-input" type="text" placeholder="新增一条自定义待办…" />
-          <button id="addTodoBtn" class="btn btn-primary btn-small" type="button">添加</button>
-        </div>
-      </article>
+        <article class="section-block section-todos">
+          <div class="section-head">
+            <h3 class="section-title"><span class="sec-num">04</span> 下周行动清单</h3>
+          </div>
+          <ul id="todoList" class="todo-list"></ul>
+          <div class="todo-add-row">
+            <input id="newTodoInput" class="todo-input" type="text" placeholder="+ 新增一条自定义待办…" />
+            <button id="addTodoBtn" class="zine-btn" type="button">添加</button>
+          </div>
+        </article>
+      </div>
 
-      <!-- 合规声明 -->
+      <!-- 报刊页脚声明 -->
       <div class="disclaimer">
-        <p>本报告在浏览器本地生成，分析结论由本地规则引擎或自备 API 归纳，仅供参考。对话数据始终仅存于本地内存或 localStorage，不上传任何服务器。</p>
+        <p>AI DIALOGUE RADAR · CAMPUS WEEKLY REPORT / 本报告在浏览器本地生成，分析结论仅供参考，数据永不上传任何服务器</p>
       </div>
     </section>
 
   </main>
 
   <footer class="footer">
-    <p>AI 对话雷达 · 一周复盘 · 本工具在浏览器本地完成解析，对话内容不会上传到任何服务器</p>
-    <p class="footer-dim">分析结论由本地规则自动生成，仅供参考</p>
+    <p>AI 对话雷达 · 一周复盘 · 100% 本地解析，不上传任何对话内容</p>
   </footer>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
