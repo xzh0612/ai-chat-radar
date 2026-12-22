@@ -373,13 +373,35 @@
         </div>
       </header>
 
-      <!-- 主标题（含手绘红笔圈画） -->
-      <article class="headline-card">
-        <h2 id="reportHeadline" class="headline-title"></h2>
+      <!-- ═══ V1.3 Hero 区：3 秒抓眼 ═══ -->
+      <article class="hero-banner">
+        <h1 id="reportHeadline" class="hero-headline">本周最集中在【工具折腾】（0 轮 · 占比 0%）</h1>
+
+        <div class="hero-kpi-row">
+          <div class="hero-kpi">
+            <span class="kpi-num" id="kpiRounds">0</span>
+            <span class="kpi-label">总对话</span>
+          </div>
+          <div class="hero-kpi is-green">
+            <span class="kpi-num" id="kpiAch">0</span>
+            <span class="kpi-label">已完成</span>
+          </div>
+          <div class="hero-kpi is-red">
+            <span class="kpi-num" id="kpiUna">0</span>
+            <span class="kpi-label">未闭环</span>
+          </div>
+          <div class="hero-kpi is-muted">
+            <span class="kpi-num" id="kpiAban">0</span>
+            <span class="kpi-label">已放弃</span>
+          </div>
+        </div>
+
+        <!-- Agent 参与分布进度条 -->
+        <div class="agent-distribution" id="agentDistribution"></div>
       </article>
 
-      <!-- 4 列通栏报刊数字带（竖线分隔，零圆角盒子） -->
-      <div class="metric-grid" id="reportMetrics"></div>
+      <!-- 4 列通栏报刊数字带（兼容旧渲染层，留空但不破坏） -->
+      <div class="metric-grid" id="reportMetrics" style="display:none;"></div>
 
       <!-- 双图并列（Risograph 双色印刷感 SVG） -->
       <div class="chart-grid">
@@ -399,43 +421,78 @@
         </article>
       </div>
 
+      <!-- ═══ V1.3 关键节点快照 ═══ -->
+      <article class="section-block section-highlights">
+        <div class="section-head">
+          <h3 class="section-title"><span class="sec-num">00</span> 关键节点快照 <b id="hlCount">0</b> 条</h3>
+          <span class="section-sub">本周最重要的 5 条对话结论 · 每条标清哪个 Agent 参与</span>
+          <button class="sec-toggle" type="button" data-target="hlList" aria-expanded="true" aria-controls="hlList">收起</button>
+        </div>
+        <ul id="hlList" class="highlight-list"></ul>
+      </article>
+
       <!-- 01 本周已完成 -->
       <article class="section-block section-ach">
-        <div class="section-head">
+        <div class="section-head section-head-with-toggle">
           <h3 class="section-title"><span class="sec-num">01</span> 本周已完成 <b id="achCount">0</b> 项</h3>
           <span class="section-sub">已确认闭环的产出</span>
+          <button id="achToggleBtn" class="sec-toggle" type="button" data-target="achList" aria-expanded="true" aria-controls="achList">收起</button>
         </div>
         <ul id="achList" class="zine-ach-list"></ul>
       </article>
 
-      <!-- 02 未闭环打捞（标志性校对行 + 红色印章 + 象牙便签证据条） -->
+      <!-- 02 核心重点（V1.2 新增：从数据提炼"为什么重要"） -->
+      <article class="section-block section-focus">
+        <div class="section-head">
+          <h3 class="section-title"><span class="sec-num">02</span> 核心重点 <b id="focusCount">0</b> 项</h3>
+          <span class="section-sub">本周对话里的关键决策点，优先保持推进</span>
+          <button class="sec-toggle" type="button" data-target="focusList techTrace" aria-expanded="true" aria-controls="focusList">收起</button>
+        </div>
+        <ul id="focusList" class="zine-focus-list"></ul>
+        <div id="techTrace" class="tech-trace" aria-label="本周工具与 Bug 轨迹"></div>
+      </article>
+
+      <!-- 03 未闭环打捞（标志性校对行 + 红色印章 + 象牙便签证据条） -->
       <article class="section-block section-danger">
         <div class="section-head has-bracket">
           <h3 class="section-title">
             <span class="sec-bracket">
-              <span class="sec-num is-danger">02</span> 未闭环打捞
+              <span class="sec-num is-danger">03</span> 未闭环打捞
             </span>
           </h3>
           <span class="section-sub">（检测到 <b id="unaCount">0</b> 项未完结对话线索与搁置任务）</span>
+          <button class="sec-toggle" type="button" data-target="unaList" aria-expanded="true" aria-controls="unaList">收起</button>
         </div>
         <ul id="unaList" class="zine-una-list"></ul>
       </article>
 
-      <!-- 下半双栏：03 高频盲区 | 04 下周行动清单 -->
+      <!-- 04 已放弃（V1.2 新增：明确主动放弃的事项，从未闭环排除） -->
+      <article class="section-block section-abandoned">
+        <div class="section-head">
+          <h3 class="section-title"><span class="sec-num">04</span> 已放弃 <b id="abanCount">0</b> 项</h3>
+          <span class="section-sub">对话中明确主动说"算了/放弃/不搞了"的事项</span>
+          <button class="sec-toggle" type="button" data-target="abanList" aria-expanded="true" aria-controls="abanList">收起</button>
+        </div>
+        <ul id="abanList" class="zine-abandoned-list"></ul>
+      </article>
+
+      <!-- 下半双栏：05 高频盲区 | 06 下周行动清单 -->
       <div class="zine-lower-split">
         <article class="section-block section-blind">
           <div class="section-head">
-            <h3 class="section-title"><span class="sec-num">03</span> 高频盲区 <b id="blindCount">0</b> 处</h3>
+            <h3 class="section-title"><span class="sec-num">05</span> 高频盲区 <b id="blindCount">0</b> 处</h3>
+            <button class="sec-toggle" type="button" data-target="blindList" aria-expanded="true" aria-controls="blindList">收起</button>
           </div>
           <ul id="blindList" class="zine-blind-list"></ul>
         </article>
 
         <article class="section-block section-todos">
           <div class="section-head">
-            <h3 class="section-title"><span class="sec-num">04</span> 下周行动清单</h3>
+            <h3 class="section-title"><span class="sec-num">06</span> 下周行动清单</h3>
+            <button class="sec-toggle" type="button" data-target="todoList todoAddRow" aria-expanded="true" aria-controls="todoList">收起</button>
           </div>
           <ul id="todoList" class="todo-list"></ul>
-          <div class="todo-add-row">
+          <div id="todoAddRow" class="todo-add-row">
             <input id="newTodoInput" class="todo-input" type="text" placeholder="+ 新增一条自定义待办…" />
             <button id="addTodoBtn" class="zine-btn" type="button">添加</button>
           </div>

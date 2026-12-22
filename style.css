@@ -2184,6 +2184,205 @@ kbd {
   color: var(--dim);
 }
 
+/* ═══════════════════════════════════════════════
+ * V1.3 Hero 区 + Agent 徽章 + 关键节点快照
+ * ═══════════════════════════════════════════════ */
+
+body.theme-report .hero-banner {
+  margin: 0 0 28px 0;
+  padding: 28px 32px 24px;
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+body.theme-report .hero-headline {
+  font-family: var(--serif, "Georgia", "Source Han Serif", serif);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+  margin: 0 0 20px 0;
+  letter-spacing: 0.02em;
+}
+
+/* 4 个 KPI 卡 */
+body.theme-report .hero-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  margin: 0 0 22px 0;
+  border-top: 1.5px solid var(--text);
+  border-bottom: 1.5px solid var(--text);
+}
+
+body.theme-report .hero-kpi {
+  padding: 14px 12px;
+  text-align: center;
+  border-right: 1px solid var(--line);
+}
+body.theme-report .hero-kpi:last-child { border-right: none; }
+
+body.theme-report .kpi-num {
+  display: block;
+  font-family: var(--sans, -apple-system, BlinkMacSystemFont, sans-serif);
+  font-variant-numeric: tabular-nums;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+body.theme-report .hero-kpi.is-green .kpi-num { color: var(--green); }
+body.theme-report .hero-kpi.is-red .kpi-num   { color: var(--danger); }
+body.theme-report .hero-kpi.is-muted .kpi-num { color: var(--muted); }
+
+body.theme-report .kpi-label {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 4px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Agent 分布进度条 */
+body.theme-report .agent-distribution { margin-top: 4px; }
+body.theme-report .agent-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+body.theme-report .agent-row:last-child { margin-bottom: 0; }
+
+body.theme-report .agent-bar-track {
+  flex: 1;
+  height: 7px;
+  background: var(--panel-2);
+  border-radius: 2px;
+  overflow: hidden;
+  min-width: 40px;
+}
+body.theme-report .agent-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.4s ease;
+}
+body.theme-report .agent-pct {
+  font-family: var(--sans, sans-serif);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 32px;
+  text-align: right;
+}
+body.theme-report .agent-empty { font-size: 12px; color: var(--muted); }
+
+/* ═══ 报告页内的 Agent 徽标（inline pill，不是按钮）═══ */
+body.theme-report #reportView .agent-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 10px;
+  border: 1px solid;
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+  margin-left: 8px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  vertical-align: baseline;
+  flex-direction: row;
+  min-height: 0;
+  min-width: 0;
+}
+body.theme-report #reportView .agent-chip:hover { transform: none; }
+
+/* ═══ 关键节点快照 ═══ */
+body.theme-report .section-highlights { background: var(--panel-2); }
+
+body.theme-report .highlight-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.theme-report .hl-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+body.theme-report .hl-idx {
+  font-family: var(--serif, Georgia, serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 22px;
+  flex-shrink: 0;
+}
+
+body.theme-report .hl-icon {
+  font-size: 18px;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+body.theme-report .hl-body { flex: 1; min-width: 0; }
+
+body.theme-report .hl-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+body.theme-report .hl-time {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+body.theme-report .hl-summary {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+body.theme-report .hl-empty {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 16px;
+  text-align: center;
+}
+
+/* ═══ 已完成条目里的 Agent chip 位置调整 ═══ */
+body.theme-report .ach-title { display: flex; align-items: center; flex-wrap: wrap; }
+
+body.theme-report .una-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+
+body.theme-report .aban-title { display: flex; align-items: center; flex-wrap: wrap; }
+
+/* 移动端：Hero KPI 卡单列 */
+@media (max-width: 480px) {
+  body.theme-report .hero-kpi-row { grid-template-columns: repeat(2, 1fr); }
+  body.theme-report .hero-banner { padding: 20px 18px 18px; }
+  body.theme-report .hero-headline { font-size: 20px; }
+  body.theme-report .kpi-num { font-size: 28px; }
+}
+
 body.theme-report .footer {
   display: none;
 }
@@ -2510,5 +2709,426 @@ body.theme-report .footer {
   .dial-sweep,
   .scan-sweep {
     animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   V1.4 精准复盘：核心重点卡 / 未闭环完整链路 / 技术轨迹 / 成果产物
+   全部复用周刊色板变量，零外部依赖
+   ========================================================================== */
+
+/* —— 优先级徽标（核心重点 + 未闭环共用） —— */
+.badge-prio {
+  display: inline-block;
+  padding: 1px 7px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.badge-prio.is-p0 { color: #FFFFFF; background: var(--red); border: 1px solid var(--red); }
+.badge-prio.is-p1 { color: var(--amber); background: rgba(180, 83, 9, 0.08); border: 1px solid rgba(180, 83, 9, 0.45); }
+.badge-prio.is-p2 { color: var(--muted); background: var(--paper-warm); border: 1px solid var(--rule); }
+
+/* —— 01 成果：产物 hash / URL 等宽证据行 —— */
+.ach-artifacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+  min-width: 0;
+}
+.ach-artifacts code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted);
+  background: var(--paper-warm);
+  border: 1px solid var(--rule);
+  padding: 1px 6px;
+  max-width: 100%;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+/* —— 02 核心重点：卡片网格 + 范围/工具/报错/下一步 —— */
+.zine-focus-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 28px;
+}
+.focus-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--paper-card);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--rule-strong);
+}
+.focus-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.45;
+  color: var(--rule-strong);
+}
+.focus-reason {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  word-break: break-word;
+}
+.focus-k {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  background: var(--paper-warm);
+  border: 1px solid var(--rule);
+  padding: 1px 6px;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.focus-scope {
+  font-size: 12px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+  word-break: break-word;
+}
+.focus-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.focus-tool-tag {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 1px 7px;
+  border: 1px solid var(--rule);
+  background: var(--paper-warm);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.focus-bugs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.focus-bugs code {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--red);
+  background: var(--red-soft);
+  border-left: 2px solid var(--red);
+  padding: 3px 8px;
+  max-width: 100%;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.focus-action {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--green);
+  background: var(--green-soft);
+  border-left: 3px solid var(--green);
+  padding: 7px 11px;
+  word-break: break-word;
+}
+.focus-empty {
+  grid-column: 1 / -1;
+  font-size: 13.5px;
+  color: var(--muted);
+  padding: 8px 0;
+}
+
+/* —— V1.4 技术轨迹 —— */
+.tech-trace {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--rule);
+  min-width: 0;
+}
+.tt-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.tt-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: var(--rule-strong);
+}
+.tt-sub {
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.tt-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.tt-group-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.tt-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.tt-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border: 1px solid var(--rule);
+  background: var(--paper-card);
+  color: var(--ink-soft);
+  max-width: 100%;
+  word-break: break-all;
+}
+.tt-tool b {
+  color: var(--green);
+  font-size: 10.5px;
+}
+.tt-projects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 28px;
+}
+.tt-project {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--rule);
+}
+.tt-proj-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--rule-strong);
+}
+.tt-proj-stat {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.tt-proj-mods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex-basis: 100%;
+  min-width: 0;
+}
+.tt-proj-mods code {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  background: var(--paper-warm);
+  border: 1px solid var(--rule);
+  padding: 0 5px;
+  color: var(--muted);
+  max-width: 100%;
+  word-break: break-all;
+}
+.tt-proj-platform {
+  font-size: 10.5px;
+  color: var(--dim);
+}
+.tt-bugs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tt-bug {
+  border: 1px solid var(--rule);
+  background: var(--paper-card);
+  padding: 9px 12px;
+  min-width: 0;
+}
+.tt-bug-msg {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tt-bug-msg code {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--red);
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.tt-bug-status {
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.tt-bug-status.is-ok { color: var(--green); border-color: var(--green); background: var(--green-soft); }
+.tt-bug-status.is-warn { color: var(--amber); border-color: var(--amber); background: rgba(180, 83, 9, 0.08); }
+.tt-bug-status.is-open { color: var(--red); border-color: var(--red); background: var(--red-soft); }
+.tt-bug-status.is-muted { color: var(--muted); border-color: var(--rule); background: var(--paper-warm); }
+.tt-bug-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 5px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+}
+.tt-bug-scope { color: var(--muted); }
+.tt-bug-fix {
+  margin-top: 5px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  word-break: break-word;
+}
+
+/* —— 03 未闭环：由三栏旧栅格改为完整纵向链路（上下文/状态/下一步） —— */
+.una-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 16px 0;
+}
+.una-head { gap: 8px; }
+.una-title { font-size: 15px; line-height: 1.45; }
+.una-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+}
+.una-context,
+.una-status,
+.una-next {
+  font-size: 12.5px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+.una-context {
+  background: var(--paper-card);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--rule-strong);
+  padding: 8px 12px;
+  color: var(--ink-soft);
+}
+.una-status {
+  padding: 0 2px;
+  color: var(--ink-soft);
+}
+.una-next {
+  background: var(--green-soft);
+  border-left: 3px solid var(--green);
+  padding: 8px 12px;
+  color: var(--green);
+}
+.una-row .resume-btn { align-self: flex-start; }
+
+/* —— 分区折叠/展开（01 本周已完成等 .sec-toggle） —— */
+.section-head-with-toggle {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.sec-toggle {
+  appearance: none;
+  margin-left: auto;
+  padding: 3px 11px;
+  border: 1.4px solid var(--rule-strong);
+  border-radius: 0;
+  background: #FFFFFF;
+  color: var(--rule-strong);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.sec-toggle:hover {
+  background: var(--rule-strong);
+  color: var(--paper);
+}
+.sec-toggle::before {
+  content: "▾ ";
+  font-size: 10px;
+}
+.sec-toggle[aria-expanded="false"]::before {
+  content: "▸ ";
+}
+.is-collapsed {
+  display: none !important;
+}
+
+/* —— V1.4 响应式：平板/手机单列，375px 不横向溢出 —— */
+@media (max-width: 900px) {
+  .zine-focus-list,
+  .tt-projects {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .focus-row { padding: 12px 13px; }
+  .focus-title { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .tt-bug-msg { flex-direction: column; gap: 6px; }
+  .tt-bug-status { align-self: flex-start; }
+  .una-head .agent-chip { max-width: 100%; }
+  .focus-k { margin-bottom: 2px; }
+}
+@media (max-width: 380px) {
+  .focus-row,
+  .tt-bug,
+  .una-context,
+  .una-next,
+  .una-evidence-clip {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .tt-tool,
+  .focus-tool-tag,
+  .ach-artifacts code {
+    font-size: 10.5px;
   }
 }

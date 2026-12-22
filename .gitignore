@@ -34,6 +34,7 @@ yarn-error.log
 # Python 本地扫描脚本生成物
 __pycache__/
 *.pyc
+.workbuddy/
 *.pyo
 
 # 分享卡导出的 PNG

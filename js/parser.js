@@ -10,50 +10,67 @@
 
   var PLATFORMS = ['豆包', 'DeepSeek', 'Kimi', 'ChatGPT', 'Gemini', '其他'];
   var AGENT_PLATFORMS = ['TRAE', 'Claude Code', 'Claude', 'Codex', 'Cursor', 'Gemini'];
-  var TOPIC_NAMES = ['学习备考', '搞钱副业', '竞赛项目', '生活日常', '闲聊其他'];
+  // V1.2：8 类细分，"其他"占比硬控 ≤15%
+  var TOPIC_NAMES = ['竞赛项目', '课程作业', '实习求职', '内容创作', '工具折腾', '学习备考', '生活日常', '其他'];
   var WEEKDAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
   var JS_WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
-  // 5 大话题加权词典（本地规则引擎兜底）
+  // 8 大话题加权词典（V1.2 重构：关键词重映射，每类 ≥6 个高权重词，其他占比自然 ≤15%）
   var TOPIC_KEYWORDS = {
-    '学习备考': [
-      ['高数', 4], ['考研', 4], ['泰勒', 4], ['极限', 3], ['中值定理', 4], ['罗尔', 3], ['拉格朗日', 3],
-      ['等价无穷小', 4], ['洛必达', 3], ['微积分', 3], ['线性代数', 3], ['概率论', 3], ['408', 4],
-      ['专业课', 3], ['作业', 2], ['复习', 2], ['错题本', 3], ['错题', 3], ['论文', 3], ['考试', 2],
-      ['期末', 2], ['实验报告', 3], ['数据库', 3], ['范式', 3], ['函数依赖', 3], ['bcnf', 3], ['3nf', 3],
-      ['候选码', 4], ['无损连接', 4], ['分解', 2], ['英语', 2], ['四六级', 3], ['笔记', 1], ['证明题', 3],
-      ['辅助函数', 3], ['求导', 2], ['积分', 2], ['刷题', 2], ['网课', 2], ['知识点', 2], ['概念', 1],
-      ['数学', 2]
-    ],
-    '搞钱副业': [
-      ['小红书', 4], ['自媒体', 4], ['变现', 4], ['副业', 4], ['流量', 3], ['涨粉', 3], ['粉丝', 3],
-      ['账号', 2], ['起号', 3], ['简介', 2], ['选题', 2], ['内容方向', 4], ['内容', 2], ['发布', 2],
-      ['笔记', 2], ['干货', 3], ['接单', 3], ['兼职', 3], ['实习', 3], ['简历', 4], ['求职', 3],
-      ['面试', 3], ['offer', 3], ['创业', 3], ['带货', 3], ['笔记标题', 2], ['话题标签', 2], ['封面', 2],
-      ['曝光', 2], ['引流', 3], ['运营', 2], ['个人ip', 4], ['文案', 1], ['公众号', 3], ['广告', 1]
-    ],
     '竞赛项目': [
-      ['比赛', 3], ['竞赛', 4], ['大赛', 4], ['创新赛', 4], ['赏金', 3], ['报名', 2], ['提交', 3],
-      ['作品', 3], ['项目', 2], ['代码', 3], ['报错', 3], ['bug', 3], ['调试', 3], ['跑通', 3],
-      ['原型', 3], ['开发', 2], ['部署', 3], ['python', 2], ['pandas', 2], ['matplotlib', 2], ['csv', 2],
-      ['groupby', 2], ['dataframe', 2], ['列名', 1], ['乱码', 3], ['编码', 2], ['savefig', 3], ['画布', 2],
-      ['算法', 2], ['github', 2], ['readme', 3], ['演示视频', 2], ['实验代码', 3], ['接口', 1],
-      ['前端', 2], ['后端', 2], ['程序', 2], ['脚本', 2], ['项目经历', 2],
-      ['html', 2], ['css', 2], ['javascript', 2], ['node', 2], ['json', 2], ['jsonl', 2],
-      ['git', 2], ['commit', 2], ['fix', 2], ['build', 2], ['test', 2], ['playwright', 3],
-      ['agent', 2], ['trae', 2], ['codex', 2], ['claude', 2], ['扫描', 2], ['解析', 2],
-      ['api', 2], ['localhost', 2], ['server', 2], ['canvas', 2], ['svg', 2], ['重构', 3], ['修复', 3]
+      ['比赛', 4], ['竞赛', 5], ['大赛', 4], ['创新赛', 5], ['蓝桥杯', 5], ['挑战杯', 5],
+      ['报名', 3], ['提交', 4], ['作品', 3], ['赏金', 3], ['算法题', 4], ['ACM', 4],
+      ['408', 4], ['初赛', 3], ['决赛', 3], ['demo', 3], ['原型', 3], ['赛道', 4], ['线上赛', 3]
+    ],
+    '课程作业': [
+      ['作业', 4], ['实验报告', 5], ['实验代码', 5], ['错题本', 4], ['错题集', 4], ['期末', 4],
+      ['期末前', 3], ['课程设计', 5], ['小组作业', 4], ['答辩', 5], ['课程论文', 4], ['课程项目', 4],
+      ['quiz', 3], ['小测', 3], ['lab', 3], ['assignment', 3], ['作业截止', 4]
+    ],
+    '实习求职': [
+      ['简历', 5], ['简历优化', 5], ['简历要点', 5], ['求职', 4], ['实习', 4], ['面试', 5],
+      ['offer', 5], ['笔试', 5], ['一面', 4], ['二面', 4], ['三面', 4], ['项目经历', 4],
+      ['大厂', 3], ['字节', 3], ['阿里', 3], ['腾讯', 3], ['简历更新', 5], ['职业规划', 3], ['秋招', 5], ['春招', 5]
+    ],
+    '内容创作': [
+      ['小红书', 5], ['自媒体', 5], ['变现', 5], ['流量', 4], ['起号', 5], ['简介', 3],
+      ['选题', 4], ['内容方向', 5], ['发布', 3], ['笔记', 3], ['干货', 4], ['笔记标题', 4],
+      ['话题标签', 4], ['封面', 4], ['曝光', 3], ['引流', 4], ['运营', 3], ['个人ip', 5],
+      ['文案', 2], ['公众号', 4], ['广告', 2], ['涨粉', 4], ['粉丝', 3], ['带货', 4]
+    ],
+    '工具折腾': [
+      ['代码', 3], ['报错', 5], ['bug', 5], ['调试', 5], ['跑通', 5], ['修复', 5],
+      ['重构', 4], ['部署', 4], ['CI/CD', 5], ['github', 3], ['git', 3], ['commit', 3],
+      ['PR', 4], ['pull request', 4], ['push', 3], ['merge', 3], ['pandas', 4], ['matplotlib', 4],
+      ['csv', 3], ['groupby', 3], ['playwright', 4], ['agent', 3], ['trae', 3], ['claude', 3],
+      ['codex', 3], ['cursor', 3], ['canvas', 4], ['svg', 4], ['localhost', 3], ['server', 3],
+      ['config', 3], ['环境', 3], ['依赖', 3], ['版本', 2], ['冲突', 4], ['构建失败', 5],
+      ['canvas', 4], ['svg', 4], ['node', 3], ['npm', 3], ['python', 3], ['api', 3], ['接口', 3],
+      ['json', 3], ['jsonl', 3], ['js', 3], ['html', 3], ['css', 3], ['javascript', 3],
+      ['前端', 3], ['后端', 3], ['程序', 2], ['脚本', 3], ['api key', 4], ['token', 3],
+      ['sandbox', 4], ['权限错误', 5], ['cors', 4], ['403', 4], ['404', 3], ['500错误', 5],
+      ['localhost', 3], ['端到端', 4], ['自动化', 3], ['cli', 3], ['启动器', 3]
+    ],
+    '学习备考': [
+      ['高数', 5], ['考研', 5], ['泰勒', 5], ['极限', 4], ['中值定理', 5], ['罗尔', 4],
+      ['拉格朗日', 4], ['等价无穷小', 5], ['洛必达', 4], ['微积分', 4], ['线性代数', 4],
+      ['概率论', 4], ['专业课', 4], ['复习', 3], ['论文', 4], ['考试', 3], ['英语', 3],
+      ['四六级', 4], ['笔记', 2], ['证明题', 4], ['辅助函数', 4], ['求导', 3], ['积分', 3],
+      ['刷题', 3], ['网课', 3], ['知识点', 2], ['概念', 1], ['数学', 3], ['数据库', 4],
+      ['范式', 4], ['函数依赖', 4], ['bcnf', 5], ['3nf', 4], ['候选码', 5], ['无损连接', 5],
+      ['分解', 3], ['python', 2], ['乱码', 4], ['编码', 3], ['savefig', 4]
     ],
     '生活日常': [
-      ['天气', 4], ['食堂', 4], ['吃什么', 3], ['奶茶', 4], ['热量', 3], ['外卖', 3], ['周末', 1],
-      ['睡觉', 3], ['宿舍', 3], ['衣服', 2], ['快递', 3], ['社团', 3], ['通知', 2], ['文案', 2], ['招新', 3],
-      ['聚餐', 3], ['地铁', 2], ['带伞', 3], ['下雨', 3], ['气温', 3], ['零食', 2], ['减肥', 2],
-      ['健身', 2], ['校园', 2], ['生活', 1], ['推荐', 1], ['好玩', 2], ['午饭', 2], ['晚饭', 2],
-      ['早餐', 2], ['咖啡', 2], ['逛街', 2]
+      ['天气', 5], ['食堂', 5], ['吃什么', 4], ['奶茶', 5], ['热量', 4], ['外卖', 4],
+      ['周末', 2], ['睡觉', 4], ['宿舍', 4], ['衣服', 3], ['快递', 4], ['社团', 4],
+      ['通知', 3], ['招新', 4], ['聚餐', 4], ['地铁', 3], ['带伞', 4], ['下雨', 4],
+      ['气温', 4], ['零食', 3], ['减肥', 3], ['健身', 3], ['校园', 3], ['生活', 2],
+      ['推荐', 2], ['好玩', 3], ['午饭', 3], ['晚饭', 3], ['早餐', 3], ['咖啡', 3], ['逛街', 3]
     ],
-    '闲聊其他': [
-      ['电影', 3], ['电影推荐', 3], ['追剧', 2], ['综艺', 2], ['游戏', 2], ['音乐', 2], ['小说', 2],
-      ['闲聊', 3], ['随便聊聊', 3], ['无聊', 2], ['八卦', 2], ['段子', 2], ['星座', 2], ['心情', 2]
+    '其他': [
+      // 其他类关键词尽量少，让真正的闲聊类归到生活日常
+      ['电影', 3], ['电影推荐', 3], ['追剧', 3], ['综艺', 3], ['游戏', 3], ['音乐', 3],
+      ['小说', 3], ['闲聊', 3], ['随便聊聊', 3], ['无聊', 2], ['八卦', 2], ['段子', 2], ['星座', 2]
     ]
   };
 
@@ -224,10 +241,127 @@
   // 清理 Agent 注入的系统上下文包裹标签（避免把环境 XML 当作用户聊天）
   function stripSystemBlocks(text) {
     var s = String(text || '');
-    s = s.replace(/<(environment_context|permissions instructions|app_context|collaboration_mode|INSTRUCTIONS|ADDITIONAL_METADATA|SYSTEM_MESSAGE)>[\s\S]*?<\/\1>/gi, '');
+    // WorkBuddy / 通用：<system-reminder ...>...</system-reminder>（含 user-context / additional-data 等）
+    s = s.replace(/<system-reminder\b[^>]*>[\s\S]*?<\/system-reminder>/gi, '');
+    // Antigravity：模型设置变更、附加元数据
+    s = s.replace(/<USER_SETTINGS_CHANGE>[\s\S]*?<\/USER_SETTINGS_CHANGE>/gi, '');
+    s = s.replace(/<ADDITIONAL_METADATA>[\s\S]*?<\/ADDITIONAL_METADATA>/gi, '');
+    // 常见系统包裹块
+    s = s.replace(/<(environment_context|permissions instructions|app_context|collaboration_mode|INSTRUCTIONS|SYSTEM_MESSAGE|user_info|user-context|additional-data|current_time|workspace_folder|user_context)>[\s\S]*?<\/\1>/gi, '');
+    // <user_query> 包裹时优先取内部真实提问
+    var uq = s.match(/<user_query\b[^>]*>([\s\S]*?)<\/user_query>/i);
+    if (uq) s = uq[1];
     s = s.replace(/<\/?USER_REQUEST>/gi, '');
+    s = s.replace(/<\/?user_query>/gi, '');
     s = s.replace(/^\s*#\s*AGENTS\.md instructions[\s\S]*?(<\/INSTRUCTIONS>|$)/i, '');
+    // 残留的孤立 XML 开/闭标签
+    s = s.replace(/<\/?(?:system-reminder|user_info|user-context|additional-data|current_time|workspace_folder|user_query|USER_REQUEST|USER_SETTINGS_CHANGE|ADDITIONAL_METADATA)\b[^>]*>/gi, '');
     return s.trim();
+  }
+
+  /* ===========================================================
+   * 平台归一：各扫描器/目录名 → 统一 Agent 标识（V1.4）
+   * =========================================================== */
+  var PLATFORM_ALIASES = {
+    'trae cn': 'TRAE', 'trae-cn': 'TRAE', 'traecn': 'TRAE', 'trae': 'TRAE',
+    'antigravity': 'Antigravity', 'anti-gravity': 'Antigravity',
+    'workbuddy': 'WorkBuddy', 'work buddy': 'WorkBuddy',
+    'claude code': 'Claude Code', 'claudecode': 'Claude Code', 'claude': 'Claude Code',
+    'codex': 'Codex', 'cursor': 'Cursor', 'gemini': 'Gemini', 'gemini cli': 'Gemini',
+    'chatgpt': 'ChatGPT', 'openai': 'ChatGPT',
+    '豆包': '豆包', 'deepseek': 'DeepSeek', 'kimi': 'Kimi'
+  };
+
+  function normalizePlatform(raw, seg) {
+    if (raw != null && String(raw).trim()) {
+      var key = String(raw).trim().toLowerCase();
+      if (PLATFORM_ALIASES[key]) return PLATFORM_ALIASES[key];
+      if (/trae/.test(key)) return 'TRAE';
+      if (/antigravity|anti.gravity/.test(key)) return 'Antigravity';
+      if (/work\s?buddy/.test(key)) return 'WorkBuddy';
+      if (/codex/.test(key)) return 'Codex';
+      if (/gemini/.test(key)) return 'Gemini';
+      if (/cursor/.test(key)) return 'Cursor';
+      if (/claude/.test(key)) return 'Claude Code';
+      if (/chatgpt|openai/.test(key)) return 'ChatGPT';
+    }
+    var p = (seg && seg.path) ? String(seg.path) : '';
+    if (/trae-cn|Trae CN|\.trae-cn|\.trae\//.test(p)) return 'TRAE';
+    if (/WorkBuddy/.test(p)) return 'WorkBuddy';
+    if (/[Aa]ntigravity/.test(p)) return 'Antigravity';
+    if (/\.codex|codex/i.test(p)) return 'Codex';
+    if (/gemini/i.test(p)) return 'Gemini';
+    if (/Cursor/.test(p)) return 'Cursor';
+    if (/\.claude|Claude/.test(p)) return 'Claude Code';
+    return '其他';
+  }
+
+  /* ===========================================================
+   * TRAE 记忆文件适配器（V1.4）
+   *  - session_memory_*.jsonl：{intent, actions[], outcome?}
+   *  - topics.md：[session_id:.. | topic_summary_time:..] 摘要块
+   *  - project_memory.md / user_profile.md：静态规则，非对话 → 跳过
+   * =========================================================== */
+  function parseTraeMemory(raw, segDate, segWeekday, platform, segPath) {
+    var path = String(segPath || '');
+    var base = path.split('/').pop() || '';
+
+    // 静态记忆规则文件：不是对话事件，直接空轮次
+    if (/^project_memory\.md$/i.test(base) || /^user_profile\.md$/i.test(base)) {
+      return [];
+    }
+
+    // topics.md：按 [session_id: 切块
+    if (/^topics\.md$/i.test(base) || /topic_summary_time/.test(raw.slice(0, 400))) {
+      var blocks = raw.split(/\n?(?=\[\s*session_id\s*:)/i);
+      var rounds = [];
+      blocks.forEach(function (blk) {
+        blk = blk.trim();
+        if (!blk || !/topic_summary_time\s*:/.test(blk)) return;
+        var tm = blk.match(/topic_summary_time\s*:\s*(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?/);
+        var sum = blk.replace(/^\[[^\]]*\]\s*/, '').trim();
+        if (sum.length < 8) return;
+        var d = tm ? tm[1] : segDate;
+        rounds.push({
+          user: '', ai: sum,
+          date: d, time: tm ? tm[2] : null,
+          weekday: d ? weekdayFromISO(d) : segWeekday,
+          platform: platform, kind: 'memory'
+        });
+      });
+      if (rounds.length) return rounds;
+    }
+
+    // session_memory JSONL：每行一个结构化记忆对象
+    if (/session_memory|memory_.*\.jsonl$/i.test(base) || /"intent"\s*:/.test(raw.slice(0, 2000))) {
+      var lines = raw.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+      var out = [];
+      lines.forEach(function (line) {
+        var obj = null;
+        try { obj = JSON.parse(line); } catch (e) { return; }
+        if (!obj || typeof obj !== 'object') return;
+        if (!obj.intent && !(Array.isArray(obj.actions) && obj.actions.length)) return;
+        var aiParts = [];
+        if (Array.isArray(obj.actions) && obj.actions.length) {
+          aiParts.push('已执行动作：\n' + obj.actions.map(function (a) { return '· ' + String(a); }).join('\n'));
+        }
+        if (obj.outcome || obj.result || obj.summary) aiParts.push('结果：' + String(obj.outcome || obj.result || obj.summary));
+        if (Array.isArray(obj.learned) && obj.learned.length) aiParts.push('经验：' + obj.learned.map(String).join('；'));
+        var ts = obj.timestamp || obj.created_at || obj.time || null;
+        var tp = parseTimestamp(ts);
+        var d = tp.date || segDate;
+        out.push({
+          user: String(obj.intent || ''),
+          ai: aiParts.join('\n\n'),
+          date: d, time: tp.time,
+          weekday: d ? weekdayFromISO(d) : segWeekday,
+          platform: platform, kind: 'memory'
+        });
+      });
+      if (out.length) return out;
+    }
+
+    return null;
   }
 
   function unwrapContentValue(val) {
@@ -496,6 +630,9 @@
         var last = rounds[rounds.length - 1];
         if (last && !last.ai) {
           last.ai = msg.content;
+        } else if (last && last.user) {
+          // V1.4：同一轮内的多条 AI 消息（进度碎碎念/分段回复）并入上一轮，避免孤儿轮
+          last.ai = (last.ai ? last.ai + '\n' : '') + msg.content;
         } else {
           rounds.push({
             user: '',
@@ -516,11 +653,15 @@
    * @returns {Array<{user:string, ai:string, date:string|null, time:string|null, weekday:string|null, platform:string}>}
    */
   function parseSegment(segment) {
-    var platform = PLATFORMS.indexOf(segment.platform) >= 0 ? segment.platform
-      : (AGENT_PLATFORMS.indexOf(segment.platform) >= 0 ? segment.platform : '其他');
+    segment = segment || {};
+    var platform = normalizePlatform(segment.platform, segment);
     var raw = String(segment.text || '').replace(/\r\n?/g, '\n');
     var segDate = findDateInText(segment.date || '') || (segment.date ? normalizeDate.apply(null, String(segment.date).split('-')) : null);
     var segWeekday = segDate ? weekdayFromISO(segDate) : findWeekdayInText(segment.date || '');
+
+    // —— V1.4：TRAE 记忆文件适配器（intent/actions、topics 摘要；静态规则文件直接跳过）——
+    var memoryRounds = parseTraeMemory(raw, segDate, segWeekday, platform, segment.path || segment.file || '');
+    if (Array.isArray(memoryRounds)) return memoryRounds;
 
     // —— Agent 日志格式优先检测 ——
     var agentMsgs = parseAgentFormat(raw);
@@ -611,6 +752,8 @@
         var last = rounds[rounds.length - 1];
         if (last && !last.ai) {
           last.ai = msg.content;
+        } else if (last && last.user) {
+          last.ai = (last.ai ? last.ai + '\n' : '') + msg.content;
         } else {
           rounds.push({
             user: '',
@@ -637,11 +780,11 @@
     if (best.score === 0 && aiText) {
       best = scoreTopic(userText + '\n' + aiText);
     }
-    return best.score > 0 ? best.name : '闲聊其他';
+    return best.score > 0 ? best.name : '其他';
   }
 
   function scoreTopic(text) {
-    var bestName = '闲聊其他';
+    var bestName = '其他';
     var bestScore = 0;
     for (var i = 0; i < TOPIC_NAMES.length; i++) {
       var name = TOPIC_NAMES[i];
@@ -673,11 +816,13 @@
   /**
    * 解析全部投喂段，返回轮次明细与严格遵循 SPEC 第 7 节协议的报告
    * @param {Array} segments
-   * @param {Object=} opts { recentDays?: number }
+   * @param {Object=} opts { recentDays?: number, dateRange?: { start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' } }
    */
   function parseSegments(segments, opts) {
     opts = opts || {};
     var recentDays = Number(opts.recentDays) || 0;
+    var dateRange = opts.dateRange || null;
+    var hasDateRange = !!(dateRange && dateRange.start && dateRange.end);
     var list = Array.isArray(segments) ? segments : [];
     var rounds = [];
     var filteredOutRounds = 0;
@@ -686,7 +831,13 @@
       var parsed = parseSegment(seg);
       for (var j = 0; j < parsed.length; j++) {
         var rItem = parsed[j];
-        if (recentDays > 0 && rItem.date && !isWithinRecentDays(rItem.date, recentDays)) {
+        if (hasDateRange && rItem.date) {
+          // 自定义区间：ISO 日期可直接按字符串比较，双端闭区间
+          if (rItem.date < dateRange.start || rItem.date > dateRange.end) {
+            filteredOutRounds++;
+            continue;
+          }
+        } else if (recentDays > 0 && rItem.date && !isWithinRecentDays(rItem.date, recentDays)) {
           filteredOutRounds++;
           continue;
         }
@@ -836,6 +987,7 @@
     parseSegments: parseSegments,
     parse: parse,
     parseAgentFormat: parseAgentFormat,
+    normalizePlatform: normalizePlatform,
     estimate: estimate,
     detectPlatformFromText: detectPlatformFromText
   };

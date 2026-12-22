@@ -86,6 +86,8 @@ SKIP_DIR_NAMES = {
 SKIP_FILE_NAMES = {
     "manifest.json", "session_index.jsonl", "skill.md",
     "package.json", "package-lock.json", "tsconfig.json", "settings.json",
+    # Agent 长期记忆/用户画像规则文件（非对话记录，parser 也不产出轮次，采集层直接跳过）
+    "project_memory.md", "user_profile.md",
 }
 # 专门存放纯对话的目录：直接放行（不依赖文件名关键词）
 TRUSTED_JSONL_DIR_HINTS = ("/projects/", "/sessions/")
